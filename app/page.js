@@ -607,6 +607,23 @@ export default function Home() {
                 <div className="rev-course-details-action"><button className="button outline rev-details-button" type="button" aria-haspopup="dialog" aria-controls="course-details" onClick={() => setDetailView("course")}>Подробнее <span className="details-switch" aria-hidden="true" /></button></div>
                 <a className="rev-sample" href={lessonRequest} target="_blank" rel="noopener noreferrer">Посмотреть пример урока <Icon name="external" /></a>
               </div>
+              <div className="rev-learning-examples rev-course-examples">
+                <h4>Как выглядит курс изнутри</h4>
+                <div className="rev-example-gallery">
+                  <figure>
+                    <a href="./course-telegram-intro.webp" target="_blank" rel="noopener noreferrer" aria-label="Увеличить пример раздела «Знакомство с гитарой»">
+                      <img src="./course-telegram-intro.webp" alt="Разделы курса в Telegram, объяснение табулатуры и обозначений пальцев правой руки" width="2048" height="1443" loading="lazy" decoding="async" />
+                    </a>
+                    <figcaption>Знакомство с гитарой</figcaption>
+                  </figure>
+                  <figure>
+                    <a href="./course-telegram-chords.webp" target="_blank" rel="noopener noreferrer" aria-label="Увеличить пример урока по аккордам">
+                      <img src="./course-telegram-chords.webp" alt="Схемы аккордов, инструкция к тренажёру и видеоурок в Telegram" width="2048" height="1491" loading="lazy" decoding="async" />
+                    </a>
+                    <figcaption>Аккорды и тренажёр</figcaption>
+                  </figure>
+                </div>
+              </div>
 
 
             </article>
@@ -620,6 +637,17 @@ export default function Home() {
               <div className="rev-offer-visual rev-personal-visual">
                 <img className="rev-offer-main-img" src="./personal-lesson.webp" loading="lazy" alt="Никита объясняет материал ученику на онлайн-уроке" width="1000" height="667" />
                 <SectionIcon name="lesson" className="rev-offer-icon" />
+              </div>
+              <div className="rev-learning-examples rev-personal-example">
+                <div className="rev-example-copy">
+                  <h4>Материалы для самостоятельной практики</h4>
+                  <p>Пример видеоразбора и PDF с аккордами песни «Поезда».</p>
+                </div>
+                <figure>
+                  <a href="./personal-telegram-materials.webp" target="_blank" rel="noopener noreferrer" aria-label="Увеличить пример видеоразбора и PDF">
+                    <img src="./personal-telegram-materials.webp" alt="Пример материалов в Telegram: видеоразбор и PDF песни «Поезда»" width="994" height="1292" loading="lazy" decoding="async" />
+                  </a>
+                </figure>
               </div>
 
 
