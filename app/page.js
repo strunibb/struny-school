@@ -401,7 +401,6 @@ export default function Home() {
   const [selectedLevel] = useState("С нуля");
   const [songIndex, setSongIndex] = useState(0);
   const [detailView, setDetailView] = useState(null);
-  const [resultsVideoFailed, setResultsVideoFailed] = useState(false);
   const caseTrackRef = useRef(null);
   const [caseNav, setCaseNav] = useState({ back: false, forward: true });
   const [modal, setModal] = useState(null);
@@ -539,25 +538,14 @@ export default function Home() {
               <span className="rev-kicker">01 / РЕЗУЛЬТАТЫ КУРСА</span>
               <h2>Посмотрите <span>минимальные результаты обучения!</span></h2>
             </div>
-            {resultsVideoFailed ? (
-              <div className="rev-video-slot">
-                <img src="./lesson-planning.webp" alt="" loading="lazy" width="1000" height="668" />
-                <div><SectionIcon name="video" /><span>Видео результатов скоро будет доступно</span></div>
-              </div>
-            ) : (
-              <video
-                src="./cases/course-results.mp4"
-                poster="./lesson-planning.webp"
-                aria-label="Минимальные результаты обучения на курсе"
-                controls
-                playsInline
-                preload="metadata"
-                onError={() => setResultsVideoFailed(true)}
-                style={{ display: "block", width: "100%", aspectRatio: "910 / 512", objectFit: "contain", background: "#0b1f38", borderRadius: "clamp(18px, 3vw, 36px)", boxShadow: "0 30px 60px #071b3490" }}
-              >
-                Ваш браузер не поддерживает воспроизведение видео.
-              </video>
-            )}
+            <iframe
+              src="https://rutube.ru/play/embed/dbdc24a807ee2a65377a75c9f4058fc4"
+              title="Минимальные результаты обучения на курсе"
+              loading="lazy"
+              allow="clipboard-write; autoplay; fullscreen; picture-in-picture"
+              allowFullScreen
+              style={{ display: "block", width: "100%", aspectRatio: "16 / 9", border: 0, background: "#0b1f38", borderRadius: "clamp(18px, 3vw, 36px)", boxShadow: "0 30px 60px #071b3490" }}
+            />
           </div>
         </section>
 
