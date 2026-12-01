@@ -13,6 +13,9 @@ export const metadata = {
   metadataBase: new URL(
     process.env.SITE_URL || "https://strunibb.github.io/struny-school/",
   ),
+  alternates: {
+    canonical: process.env.SITE_URL || "https://strunibb.github.io/struny-school/",
+  },
   openGraph: {
     title: "Струны будущего — школа Никиты Осадчука",
     description:

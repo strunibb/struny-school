@@ -8,7 +8,8 @@ const telegram = "https://t.me/nikguitar";
 const channel = "https://t.me/nikguita";
 const booking = "https://n1313298.yclients.ru";
 const reviews = "https://profi.ru/profile/OsadchukNA2/";
-const catalog = "https://strunibb.github.io/struny-songs/";
+const resourceOrigin = process.env.NEXT_PUBLIC_RESOURCE_ORIGIN || "https://strunibb.github.io";
+const catalog = resourceOrigin + "/struny-songs/";
 const hybridSelection = "Гитара «2+2» — 2 990 ₽ за четыре недели";
 const contactGoals = new Map([
   ["Курс «Базовый минимум»", "course_tg_open"],
@@ -785,7 +786,7 @@ export default function Home() {
         </div>
         <div className="rev-gift rev-gift-detail" id="gift">
           <div className="course-gift">
-            <div className="gift-story"><span className="gift-kicker">✦ БОНУС К ОБУЧЕНИЮ</span><h2>Подарок к курсу</h2><p>В подарок — тренажёры боя и аккордов, а также PDF со схемами для занятий.</p><div className="rev-gift-links"><a href="https://strunibb.github.io/boi/">Тренажёр боя <Icon name="external" /></a><a href="https://strunibb.github.io/akkordi_guitarpro/">Тренажёр аккордов <Icon name="external" /></a></div></div>
+            <div className="gift-story"><span className="gift-kicker">✦ БОНУС К ОБУЧЕНИЮ</span><h2>Подарок к курсу</h2><p>В подарок — тренажёры боя и аккордов, а также PDF со схемами для занятий.</p><div className="rev-gift-links"><a href={resourceOrigin + "/boi/"}>Тренажёр боя <Icon name="external" /></a><a href={resourceOrigin + "/akkordi_guitarpro/"}>Тренажёр аккордов <Icon name="external" /></a></div></div>
             <div className="gift-gallery" aria-label="Подарки к курсу">
               <div className="gift-item gift-present"><SectionIcon name="gift" className="gift-art" /><strong>Подарок</strong><small>К каждому тарифу</small></div>
               <div className="gift-item gift-pdf"><SectionIcon name="pdf" className="gift-art" /><strong>PDF-блокнот</strong><small>Схемы и упражнения</small></div>
