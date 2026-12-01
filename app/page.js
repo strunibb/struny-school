@@ -401,6 +401,7 @@ export default function Home() {
   const [selectedLevel] = useState("С нуля");
   const [songIndex, setSongIndex] = useState(0);
   const [detailView, setDetailView] = useState(null);
+  const [resultsVideoFailed, setResultsVideoFailed] = useState(false);
   const caseTrackRef = useRef(null);
   const [caseNav, setCaseNav] = useState({ back: false, forward: true });
   const [modal, setModal] = useState(null);
@@ -505,7 +506,7 @@ export default function Home() {
         <div className="header-inner">
           <a href="#top" aria-label="Струны будущего — на главную"><Logo /></a>
           <nav ref={menuRef} id="navigation" className={menu ? "navigation is-open" : "navigation"} aria-label="Главное меню">
-            <a href="#why" onClick={() => setMenu(false)}>Почему мы</a>
+            <a href="#why" onClick={() => setMenu(false)}>Результаты обучения</a>
             <a href="#directions" onClick={() => setMenu(false)}>Инструменты</a>
             <a href="#learning" onClick={() => setMenu(false)}>Обучение</a>
             <a href="#teacher" onClick={() => setMenu(false)}>Обо мне</a>
@@ -526,7 +527,7 @@ export default function Home() {
             <h1>Онлайн-школа<br />музыки <em>Никиты<br />Осадчука</em></h1>
             <div className="rev-hero-actions">
               <a className="button lime" href="#learning">Выбрать обучение <Icon name="arrow" /></a>
-              <a className="rev-text-link" href="#why">Как проходят занятия ↓</a>
+              <a className="rev-text-link" href="#why">Посмотреть результаты ↓</a>
             </div>
             <span className="rev-hero-bottom">ГИТАРА · ЭЛЕКТРОГИТАРА · УКУЛЕЛЕ · ФОРТЕПИАНО</span>
           </div>
@@ -535,13 +536,28 @@ export default function Home() {
         <section className="section rev-why" id="why">
           <div className="wrap rev-why-grid">
             <div>
-              <span className="rev-kicker">01 / ЗНАКОМСТВО</span>
-              <h2>Почему <span>«Струны будущего»?</span></h2>
+              <span className="rev-kicker">01 / РЕЗУЛЬТАТЫ КУРСА</span>
+              <h2>Посмотрите <span>минимальные результаты обучения!</span></h2>
             </div>
-            <div className="rev-video-slot">
-              <img src="./lesson-planning.webp" alt="Никита готовит материалы для урока" loading="lazy" width="1000" height="668" />
-              <div><SectionIcon name="video" /><span>Скоро здесь будет видео<br />о школе и занятиях</span></div>
-            </div>
+            {resultsVideoFailed ? (
+              <div className="rev-video-slot">
+                <img src="./lesson-planning.webp" alt="" loading="lazy" width="1000" height="668" />
+                <div><SectionIcon name="video" /><span>Видео результатов скоро будет доступно</span></div>
+              </div>
+            ) : (
+              <video
+                src="./cases/course-results.mp4"
+                poster="./lesson-planning.webp"
+                aria-label="Минимальные результаты обучения на курсе"
+                controls
+                playsInline
+                preload="metadata"
+                onError={() => setResultsVideoFailed(true)}
+                style={{ display: "block", width: "100%", aspectRatio: "910 / 512", objectFit: "contain", background: "#0b1f38", borderRadius: "clamp(18px, 3vw, 36px)", boxShadow: "0 30px 60px #071b3490" }}
+              >
+                Ваш браузер не поддерживает воспроизведение видео.
+              </video>
+            )}
           </div>
         </section>
 
