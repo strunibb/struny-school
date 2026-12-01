@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root=$1
+release=$2
+[[ $root == /* && $root != / && $release =~ ^[0-9]+-[0-9]+$ ]]
+cd "$root"
+exec 9>.publish.lock
+flock -x 9
+[[ ! -e current || -L current ]]
+package="incoming/$release.tar.gz"
+destination="releases/$release"
+mkdir -p releases
+staging=$(mktemp -d "releases/.incoming.XXXXXXXX")
+trap 'rm -rf -- "$staging"' EXIT
+tar --extract --gzip --file "$package" --directory "$staging" --no-same-owner
+(cd "$staging/site" && sha256sum --quiet --check ../SHA256SUMS)
+for page in index.html struny-songs/index.html boi/index.html probnoe/index.html sitemap.xml; do
+  test -s "$staging/site/$page"
+done
+if [[ -L current ]] && cmp -s "$staging/SOURCE_REVISIONS" "current/../SOURCE_REVISIONS"; then
+  rm -- "$package"
+  exit 0
+fi
+test ! -e "$destination"
+chmod 755 "$staging"
+mv -- "$staging" "$destination"
+# current is the web root. Keep the prior complete release for rollback.
+if [[ -L current ]]; then
+  previous=$(readlink current)
+  [[ $previous =~ ^releases/[0-9]+-[0-9]+/site$ && -d $previous ]]
+  ln -s "$previous" "$staging.previous"
+  mv -Tf "$staging.previous" previous
+fi
+ln -s "$destination/site" "$staging.current"
+mv -Tf "$staging.current" current
+rm -- "$package"

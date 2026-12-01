@@ -1,0 +1,63 @@
+name: Publish school to HandyHost
+on:
+  push:
+    branches: [main]
+  repository_dispatch:
+    types: [school-resource-updated]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-school-handyhost
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' && vars.HANDYHOST_PUBLISH_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: handyhost
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci
+      - name: Build and verify static release
+        run: |
+          python3 scripts/build_handyhost.py --output "$RUNNER_TEMP/school"
+          cd "$RUNNER_TEMP/school"
+          jq -r '.sha256 | to_entries[] | "\(.value)  \(.key)"' manifest.json > SHA256SUMS
+          jq -Sc '.sources' manifest.json > SOURCE_REVISIONS
+          (cd site && sha256sum --quiet --check ../SHA256SUMS)
+          tar -czf "$RUNNER_TEMP/site.tar.gz" site manifest.json SHA256SUMS SOURCE_REVISIONS
+      - name: Upload and atomically activate release
+        env:
+          SSH_KEY: ${{ secrets.HANDYHOST_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.HANDYHOST_KNOWN_HOSTS }}
+          SERVER: ${{ vars.HANDYHOST_SERVER }}
+          SSH_USER: ${{ vars.HANDYHOST_USER }}
+          SSH_PORT: ${{ vars.HANDYHOST_PORT || '22' }}
+          RELEASE_ROOT: ${{ vars.HANDYHOST_RELEASE_ROOT }}
+        run: |
+          set -euo pipefail
+          [[ $SERVER =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]*$ && $SSH_USER =~ ^[a-zA-Z0-9_][a-zA-Z0-9_-]*$ ]]
+          [[ $SSH_PORT =~ ^[0-9]+$ && $RELEASE_ROOT =~ ^/([a-zA-Z0-9_-]+/)*[a-zA-Z0-9_-]+$ ]]
+          umask 077
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          options=(-i ~/.ssh/deploy -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes)
+          target="$SSH_USER@$SERVER"
+          release="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          ssh "${options[@]}" -p "$SSH_PORT" "$target" "mkdir -p '$RELEASE_ROOT/incoming'"
+          scp "${options[@]}" -P "$SSH_PORT" "$RUNNER_TEMP/site.tar.gz" "$target:$RELEASE_ROOT/incoming/$release.tar.gz"
+          ssh "${options[@]}" -p "$SSH_PORT" "$target" "bash -s -- '$RELEASE_ROOT' '$release'" < scripts/activate_release.sh
