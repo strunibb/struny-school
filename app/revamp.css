@@ -544,3 +544,71 @@ button.case-story-play:hover { background: #ed461e; transform: translate(-50%, -
   .rev-details-dialog .dialog-close { top:18px; right:16px; }
   .rev-details-content { padding:22px 16px 28px; }
 }
+
+
+/* Animated studio cutouts */
+@keyframes studio-icon-float {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  45% { transform: translateY(calc(-1 * var(--studio-lift))) rotate(-4deg); }
+  75% { transform: translateY(calc(-.35 * var(--studio-lift))) rotate(2deg); }
+}
+@keyframes studio-icon-rock {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  25% { transform: translateY(calc(-.5 * var(--studio-lift))) rotate(-6deg); }
+  75% { transform: translateY(calc(-.5 * var(--studio-lift))) rotate(6deg); }
+}
+@keyframes studio-icon-pulse {
+  0%, 100% { transform: translateY(0) scale(1); }
+  42% { transform: translateY(calc(-.6 * var(--studio-lift))) scale(1.055); }
+  70% { transform: translateY(calc(-.25 * var(--studio-lift))) scale(1.015); }
+}
+@keyframes studio-icon-bounce {
+  0%, 16%, 100% { transform: translateY(0) rotate(0deg) scale(1); }
+  30% { transform: translateY(calc(-1 * var(--studio-lift))) rotate(-4deg) scale(1.035); }
+  48% { transform: translateY(0) rotate(2deg) scale(1); }
+  61% { transform: translateY(calc(-.4 * var(--studio-lift))) rotate(-1deg); }
+  76% { transform: translateY(0) rotate(0deg); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .section-icon {
+    --studio-lift: 9px;
+    --studio-motion: studio-icon-float;
+    --studio-duration: 4.8s;
+    --studio-delay: -.6s;
+  }
+  .section-icon.section-icon-course,
+  .section-icon.section-icon-pdf,
+  .section-icon.section-icon-catalog {
+    --studio-motion: studio-icon-rock;
+    --studio-duration: 5.2s;
+    --studio-delay: -1.4s;
+  }
+  .section-icon.section-icon-video,
+  .section-icon.section-icon-lesson,
+  .section-icon.section-icon-reviews,
+  .section-icon.section-icon-hybrid {
+    --studio-motion: studio-icon-pulse;
+    --studio-duration: 4.4s;
+    --studio-delay: -.9s;
+  }
+  .section-icon.section-icon-rhythm,
+  .section-icon.section-icon-practice,
+  .section-icon.section-icon-gift {
+    --studio-motion: studio-icon-bounce;
+    --studio-duration: 4.2s;
+    --studio-delay: -2s;
+  }
+  .section-icon.section-icon-chords { --studio-delay: -2.6s; }
+  /* Animate the image, not its positioned container; hover/layout stays intact. */
+  .section-icon img {
+    transform-origin: 50% 65%;
+    animation: var(--studio-motion) var(--studio-duration) ease-in-out var(--studio-delay) infinite;
+  }
+  .gift-art.section-icon { animation: none; }
+}
+@media (max-width: 650px) and (prefers-reduced-motion: no-preference) {
+  .section-icon { --studio-lift: 5px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .section-icon img { animation: none !important; transform: none !important; }
+}
