@@ -5,6 +5,8 @@ on:
   repository_dispatch:
     types: [school-resource-updated]
   workflow_dispatch:
+  schedule:
+    - cron: "27 * * * *"
 
 permissions:
   contents: read
@@ -23,15 +25,45 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Identify school and resource revisions
+        id: versions
+        run: |
+          python3 - <<'PYTHON'
+          import hashlib
+          import os
+          import runpy
+          import subprocess
+          sites = runpy.run_path("scripts/build_handyhost.py")["SITES"]
+          revisions = [os.environ["GITHUB_SHA"]]
+          for repo, branch in sorted(sites.items()):
+              remote = f"https://github.com/strunibb/{repo}.git"
+              line = subprocess.check_output(
+                  ["git", "ls-remote", "--exit-code", remote, f"refs/heads/{branch}"], text=True
+              )
+              revisions.append(line.split()[0])
+          digest = hashlib.sha256("\n".join(revisions).encode()).hexdigest()
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              print(f"key=handyhost-production-v1-{digest}", file=out)
+          PYTHON
+      - uses: actions/cache/restore@v4
+        id: published
+        with:
+          path: .published-handyhost
+          key: ${{ steps.versions.outputs.key }}
+          lookup-only: true
       - uses: actions/setup-node@v4
+        if: steps.published.outputs.cache-hit != 'true' || github.event_name == 'workflow_dispatch'
         with:
           node-version: 22
           cache: npm
       - uses: actions/setup-python@v5
+        if: steps.published.outputs.cache-hit != 'true' || github.event_name == 'workflow_dispatch'
         with:
           python-version: '3.12'
       - run: npm ci
+        if: steps.published.outputs.cache-hit != 'true' || github.event_name == 'workflow_dispatch'
       - name: Build and verify static release
+        if: steps.published.outputs.cache-hit != 'true' || github.event_name == 'workflow_dispatch'
         run: |
           python3 scripts/build_handyhost.py --output "$RUNNER_TEMP/school"
           cd "$RUNNER_TEMP/school"
@@ -40,6 +72,7 @@ jobs:
           (cd site && sha256sum --quiet --check ../SHA256SUMS)
           tar -czf "$RUNNER_TEMP/site.tar.gz" site manifest.json SHA256SUMS SOURCE_REVISIONS
       - name: Upload and atomically activate release
+        if: steps.published.outputs.cache-hit != 'true' || github.event_name == 'workflow_dispatch'
         env:
           SSH_KEY: ${{ secrets.HANDYHOST_SSH_KEY }}
           KNOWN_HOSTS: ${{ secrets.HANDYHOST_KNOWN_HOSTS }}
@@ -61,3 +94,11 @@ jobs:
           ssh "${options[@]}" -p "$SSH_PORT" "$target" "mkdir -p '$RELEASE_ROOT/incoming'"
           scp "${options[@]}" -P "$SSH_PORT" "$RUNNER_TEMP/site.tar.gz" "$target:$RELEASE_ROOT/incoming/$release.tar.gz"
           ssh "${options[@]}" -p "$SSH_PORT" "$target" "bash -s -- '$RELEASE_ROOT' '$release'" < scripts/activate_release.sh
+      - name: Mark successfully published revisions
+        if: steps.published.outputs.cache-hit != 'true'
+        run: touch .published-handyhost
+      - uses: actions/cache/save@v4
+        if: steps.published.outputs.cache-hit != 'true'
+        with:
+          path: .published-handyhost
+          key: ${{ steps.versions.outputs.key }}
