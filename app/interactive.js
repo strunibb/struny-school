@@ -213,7 +213,7 @@ export function DirectionCard({ item, index, selected, onSelect }) {
         <span className="direction-action-label">
           {selected ? "Выбрано" : "Подробнее"}
         </span>
-        <span aria-hidden="true">↗</span>
+        <span className="details-switch" aria-hidden="true" />
       </span>
     </button>
   );
@@ -236,7 +236,7 @@ export function Techniques() {
     <section className="techniques section" aria-labelledby="techniques-title">
       <div className="wrap">
         <h2 id="techniques-title">
-          И РАЗНЫМ <span>ПРИЁМАМ ИГРЫ</span>
+          НАУЧИМСЯ РАЗНЫМ <span>ПРИЁМАМ ИГРЫ</span>
         </h2>
       </div>
       <div className="technique-window" aria-hidden="true">
@@ -251,9 +251,7 @@ export function Techniques() {
         ))}
       </div>
       <p className="sr-only">{techniques.flat().join(", ")}.</p>
-      <p className="technique-caption wrap">
-        От первого чистого аккорда — к выразительному исполнению.
-      </p>
+
     </section>
   );
 }

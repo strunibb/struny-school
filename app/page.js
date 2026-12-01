@@ -87,7 +87,33 @@ const coursePlans = [
   },
 ];
 // Add supplied review screenshots here, for example "./reviews/student-1.webp".
-const reviewPhotos = [];
+const reviewPhotos = [
+  { src: "./reviews-01.webp", reviews: [
+    { name: "Валерия", date: "3 июля 2026", text: "Искала преподавателя для сына. Начали с укулеле, сейчас перешли на гитару, занимается уже больше года, все отлично, сыну очень нравится." },
+    { name: "Ирина", date: "3 июля 2026", text: "Занятия продуманы, есть весь материал. Все понятно! Преподаватель вежливый и увлеченный своим делом! Рекомендую!" },
+  ] },
+  { src: "./reviews-02.webp", reviews: [
+    { name: "Ксения", date: "19 октября 2026", text: "Преподаватель очень комфортный, мне понравилось, все понятно объясняет", price: "850 ₽" },
+    { name: "Дарья", date: "27 августа 2026", text: "Хотела поблагодарить Никиту, очень хорошо объясняет постановку рук, как должен звучать, подсказывает и самое главное очень понятно и просто объясняет. Спасибо большое", price: "850 ₽" },
+  ] },
+];
+function ReviewScreenshot({ item }) {
+  const [unavailable, setUnavailable] = useState(false);
+  return unavailable ? (
+    <div className="rev-review-transcript">
+      {item.reviews.map((review) => <article key={review.name}>
+        <div className="rev-review-meta"><span aria-label="5 из 5">★★★★★</span><small>{review.date}</small></div>
+        <strong>{review.name}</strong><small>Обучение игре на гитаре</small>
+        <p>{review.text}</p>
+        {review.price && <small>Стоимость работ: {review.price}</small>}
+      </article>)}
+    </div>
+  ) : (
+    <a className="rev-review-image-link" href={item.src} target="_blank" rel="noopener noreferrer" aria-label="Открыть скриншот отзывов полностью">
+      <img src={item.src} alt={item.reviews.map((review) => review.name + ": " + review.text).join(" ")} loading="lazy" decoding="async" onError={() => setUnavailable(true)} />
+    </a>
+  );
+}
 const questions = [
   [
     "Чем отличаются два тарифа курса?",
@@ -578,7 +604,7 @@ export default function Home() {
                   <p>{i === 0 ? "Полный курс · доступ на год" : "Полный курс · год доступа · 6 месяцев проверки ДЗ"}</p>
                   <div className="rev-price-actions"><button onClick={() => openBooking(plan.selection, true)}>Выбрать <Icon name="arrow" /></button></div>
                 </div>)}
-                <div className="rev-course-details-action"><button className="button outline rev-details-button" type="button" aria-haspopup="dialog" aria-controls="course-details" onClick={() => setDetailView("course")}>Подробнее <Icon name="arrow" /></button></div>
+                <div className="rev-course-details-action"><button className="button outline rev-details-button" type="button" aria-haspopup="dialog" aria-controls="course-details" onClick={() => setDetailView("course")}>Подробнее <span className="details-switch" aria-hidden="true" /></button></div>
                 <a className="rev-sample" href={lessonRequest} target="_blank" rel="noopener noreferrer">Посмотреть пример урока <Icon name="external" /></a>
               </div>
 
@@ -589,18 +615,13 @@ export default function Home() {
                 <h3>Индивидуальные онлайн-уроки</h3>
                 <p>На личных уроках мы разбираем все «подвохи», учимся тому, что вам действительно нравится, и пропускаем лишнюю теорию.</p>
                 <div className="rev-price-line"><strong>3 990 ₽</strong><span>/ 4 занятия</span></div>
-                <div className="rev-primary-actions"><button className="button lime" onClick={() => openBooking("Индивидуально — 4 × 40 минут, 3 990 ₽")}>Записаться на уроки <Icon name="arrow" /></button><button className="button outline rev-details-button" type="button" aria-haspopup="dialog" aria-controls="personal-details" onClick={() => setDetailView("personal")}>Подробнее <Icon name="arrow" /></button></div>
+                <div className="rev-primary-actions"><button className="button lime" onClick={() => openBooking("Индивидуально — 4 × 40 минут, 3 990 ₽")}>Записаться на уроки <Icon name="arrow" /></button><button className="button outline rev-details-button" type="button" aria-haspopup="dialog" aria-controls="personal-details" onClick={() => setDetailView("personal")}>Подробнее <span className="details-switch" aria-hidden="true" /></button></div>
               </div>
               <div className="rev-offer-visual rev-personal-visual">
                 <img className="rev-offer-main-img" src="./personal-lesson.webp" loading="lazy" alt="Никита объясняет материал ученику на онлайн-уроке" width="1000" height="667" />
                 <SectionIcon name="lesson" className="rev-offer-icon" />
               </div>
-              <div className="rev-hybrid-strip">
-                <SectionIcon name="hybrid" />
-                <div><strong>Абонемент «2+2»</strong><p>Два личных урока по 40 минут и две недели работы по видео с проверкой записи.</p></div>
-                <span>2 990 ₽ / 4 недели</span>
-                <div className="rev-price-actions"><button onClick={() => openBooking("Гитара — «2+2», 2 990 ₽ за четыре недели", true)}>Выбрать <Icon name="arrow" /></button></div>
-              </div>
+
 
 
             </article>
@@ -613,7 +634,7 @@ export default function Home() {
                 <span className="rev-offer-label">03 / ПЕСНИ ПО ВАШЕМУ ВЫБОРУ</span>
                 <h3>Разборы песен и табы</h3>
                 <p>А если вы уже умеете играть и хотите понятных и интерактивных разборов, то вам сюда!</p>
-                <div className="rev-primary-actions"><a className="button lime" href={catalog}>Открыть каталог <Icon name="arrow" /></a><button className="button outline rev-details-button" type="button" aria-haspopup="dialog" aria-controls="catalog-details" onClick={() => setDetailView("catalog")}>Подробнее <Icon name="arrow" /></button></div>
+                <div className="rev-primary-actions"><a className="button lime" href={catalog}>Открыть каталог <Icon name="arrow" /></a></div>
               </div>
 
 
@@ -624,7 +645,7 @@ export default function Home() {
         <section className="teacher section pale" id="teacher">
           <div className="wrap teacher-grid">
             <div className="teacher-image"><img src="./nikita-about.webp" width="1000" height="1000" loading="lazy" alt="Никита Осадчук с гитарой" /><span className="teacher-badge">Знакомимся! <span><Icon name="external" className="inline-icon" /></span></span></div>
-            <div className="teacher-copy"><span className="label">Ваш преподаватель</span><h2>НИКИТА<br /><span>ОСАДЧУК</span></h2><p className="teacher-lead">Основатель онлайн-школы<br />«Струны будущего»</p><p>Преподаю с 2019 года. Раньше руководил музыкальным направлением детского центра «Зебра» в Санкт-Петербурге.</p><p>На уроках соединяем технику с музыкой, которую вам хочется играть. Разбираем движения спокойно и подробно, пока они не станут понятны.</p><div className="teacher-facts"><div><strong>2019</strong><span>начало преподавания</span></div><div><strong>1:1</strong><span>внимание к каждому</span></div></div><button className="button outline" onClick={() => openBooking()}>Познакомиться на уроке <Icon name="arrow" /></button></div>
+            <div className="teacher-copy"><span className="label">Ваш преподаватель</span><h2>НИКИТА<br /><span>ОСАДЧУК</span></h2><p className="teacher-lead">Основатель онлайн-школы<br />«Струны будущего»</p><p>Преподаю с 2019 года. Раньше руководил музыкальным направлением детского центра «Зебра» в Санкт-Петербурге.</p><p>На уроках соединяем технику с музыкой, которую вам хочется играть. Разбираем движения спокойно и подробно, пока они не станут понятны.</p><button className="button outline" onClick={() => openBooking()}>Познакомиться на уроке <Icon name="arrow" /></button></div>
           </div>
         </section>
 
@@ -649,22 +670,22 @@ export default function Home() {
 
         <section className="section reviews pale rev-reviews" id="reviews">
           <div className="wrap rev-reviews-grid">
-            <div><span className="rev-kicker">05 / ОТЗЫВЫ</span><h2>Отзывы <span>учеников</span></h2><p>Отзывы об уроках можно прочитать в моём профиле на Профи.ру. Фотографии отзывов добавим в этот раздел.</p><OutLink className="button outline" href={reviews}>Читать отзывы на Профи.ру <Icon name="external" /></OutLink></div>
-            {reviewPhotos.length ? <div className="rev-review-gallery">{reviewPhotos.map((src, i) => <img key={src} src={src} alt={`Отзыв ученика №${i + 1}`} loading="lazy" />)}</div> : <div className="rev-review-visual"><SectionIcon name="reviews" /><div><span>Отзывы учеников</span><strong>Профи.ру</strong><small>Ссылка на независимый профиль</small></div></div>}
+            <div><span className="rev-kicker">05 / ОТЗЫВЫ</span><h2>Отзывы <span>учеников</span></h2><OutLink className="button outline" href={reviews}>Читать отзывы на Профи.ру <Icon name="external" /></OutLink></div>
+            <div className="rev-review-gallery">{reviewPhotos.map((item) => <ReviewScreenshot key={item.src} item={item} />)}</div>
           </div>
         </section>
 
         <section className="section rev-contact" id="contact">
           <div className="wrap rev-contact-grid">
-            <div className="rev-contact-photo"><img src="./nikita-hero.webp" alt="Никита Осадчук с гитарой" loading="lazy" width="1000" height="1245" /><span>Напишите, что хотите сыграть. Я отвечу сам.</span></div>
-            <div className="rev-contact-card"><span className="rev-kicker">06 / НАЧНИТЕ ЗДЕСЬ</span><h2>Оставить заявку</h2><p>Расскажите немного о себе — подготовлю сообщение для Telegram.</p>
+            <div className="rev-contact-photo"><img src="./contact-photo.webp" alt="Никита Осадчук с гитарой" loading="lazy" decoding="async" width="2047" height="1143" onError={(event) => { if (!event.currentTarget.dataset.fallback) { event.currentTarget.dataset.fallback = "true"; event.currentTarget.src = "./nikita-hero.webp"; } }} /></div>
+            <div className="rev-contact-card"><h2>Оставить заявку</h2>
               <form onSubmit={submitLead}>
                 <label>Ваше имя<input value={leadName} onChange={(e) => setLeadName(e.target.value)} required maxLength="80" autoComplete="given-name" placeholder="Как к вам обращаться" /></label>
-                <label>Как с вами связаться <small>необязательно</small><input value={leadContact} onChange={(e) => setLeadContact(e.target.value)} maxLength="120" placeholder="@username или телефон" autoComplete="off" /></label>
+                <label>Как с вами связаться<input value={leadContact} onChange={(e) => setLeadContact(e.target.value)} maxLength="120" placeholder="@username или телефон" autoComplete="off" /></label>
                 <label>Что интересует<select value={leadFormat} onChange={(e) => setLeadFormat(e.target.value)}><option>Курс «Базовый минимум»</option><option>Курс с проверкой заданий</option><option>Индивидуальные онлайн-уроки</option><option>Абонемент «2+2»</option><option>Разборы песен и табы</option><option>Помогите выбрать</option></select></label>
-                <label>Какая музыка нравится? <small>необязательно</small><textarea value={leadGoal} onChange={(e) => setLeadGoal(e.target.value)} maxLength="300" placeholder="Песня или цель занятий" rows="2" /></label>
+                <label>Какая музыка нравится?<textarea value={leadGoal} onChange={(e) => setLeadGoal(e.target.value)} maxLength="300" placeholder="Песня или цель занятий" rows="2" /></label>
                 <button className="button lime full" type="submit">Открыть заявку в Telegram <Icon name="arrow" /></button>
-                <p className="rev-form-note">Откроется готовое сообщение. Отправьте его, чтобы я получил заявку.</p>
+
               </form>
             </div>
           </div>
