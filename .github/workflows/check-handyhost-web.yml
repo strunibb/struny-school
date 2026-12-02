@@ -39,3 +39,38 @@ jobs:
             test "$actual" = "$expected"
             printf 'HTTPS and content verified: %s\n' "$route"
           done
+          "${ssh_cmd[@]}" 'if command -v python3 >/dev/null; then exec python3 -; elif command -v python >/dev/null; then exec python -; else exit 127; fi' <<'PREFLIGHT'
+          import ctypes
+          import os
+          import platform
+          import shutil
+          import tempfile
+
+          root = b'/var/www/u222729/data/www'
+          live = os.path.join(root, b'strunib.ru')
+          print('ACME directory exists: ' + str(os.path.isdir(os.path.join(live, b'.well-known'))))
+          print('Web-root rules file exists: ' + str(os.path.isfile(os.path.join(live, b'.htaccess'))))
+          work = tempfile.mkdtemp(prefix=b'.release-exchange-test-', dir=root)
+          try:
+              directory = os.path.join(work, b'directory')
+              link = os.path.join(work, b'link')
+              os.mkdir(directory)
+              os.symlink(live, link)
+              libc = ctypes.CDLL(None, use_errno=True)
+              args = (ctypes.c_int(-100), ctypes.c_char_p(directory),
+                      ctypes.c_int(-100), ctypes.c_char_p(link), ctypes.c_uint(2))
+              rename = getattr(libc, 'renameat2', None)
+              if rename is not None:
+                  result = rename(*args)
+              elif platform.machine() == 'x86_64':
+                  result = libc.syscall(ctypes.c_long(316), *args)
+              else:
+                  raise RuntimeError('No supported atomic exchange function')
+              if result != 0:
+                  code = ctypes.get_errno()
+                  raise OSError(code, os.strerror(code))
+              assert os.path.islink(directory) and os.path.isdir(link) and not os.path.islink(link)
+              print('Atomic directory/symlink exchange passed')
+          finally:
+              shutil.rmtree(work)
+          PREFLIGHT
