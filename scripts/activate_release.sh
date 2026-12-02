@@ -38,12 +38,19 @@ tar --extract --gzip --file "$package" --directory "$staging" --no-same-owner
 for page in index.html struny-songs/index.html boi/index.html probnoe/index.html sitemap.xml; do
   test -s "$staging/site/$page"
 done
-# Public, owner-uploaded assets live outside versioned site trees.
-# A package may not shadow this directory.
-test ! -e "$staging/site/media" && test ! -L "$staging/site/media" || exit 1
-mkdir -p shared/media
-ln -s ../../../shared/media "$staging/site/media"
-if [[ -L current && -L current/media ]] && cmp -s "$staging/SOURCE_REVISIONS" "current/../SOURCE_REVISIONS"; then
+# These directories are managed on the hosting account outside releases.
+for directory in media legal; do
+  [[ ! -e "$staging/site/$directory" && ! -L "$staging/site/$directory" ]]
+  mkdir -p "shared/$directory"
+  ln -s "../../../shared/$directory" "$staging/site/$directory"
+done
+# Keep the existing student video URLs backed by host-managed files.
+mkdir -p "$staging/site/cases" shared/media/cases
+for video in student-{01,02,03,04,05}.mp4; do
+  [[ ! -e "$staging/site/cases/$video" && ! -L "$staging/site/cases/$video" ]]
+  ln -s "../../../../shared/media/cases/$video" "$staging/site/cases/$video"
+done
+if [[ -L current && -L current/media && -L current/legal ]] && cmp -s "$staging/SOURCE_REVISIONS" "current/../SOURCE_REVISIONS"; then
   rm -- "$package"
   exit 0
 fi
@@ -60,3 +67,18 @@ fi
 ln -s "$destination/site" "$staging.current"
 mv -Tf "$staging.current" current
 rm -- "$package"
+
+# Retain the active and rollback targets. Leave backups and shared files alone.
+active_site=$(readlink current)
+previous_site=
+if [[ -L previous ]]; then
+  previous_site=$(readlink previous)
+  [[ $previous_site =~ ^releases/[0-9]+-[0-9]+/site$ && -d $previous_site ]]
+fi
+shopt -s nullglob
+for managed_release in releases/*; do
+  [[ $managed_release =~ ^releases/[0-9]+-[0-9]+$ && -d $managed_release && ! -L $managed_release ]] || continue
+  [[ $managed_release/site != "$active_site" && $managed_release/site != "$previous_site" ]] || continue
+  [[ -f $managed_release/SHA256SUMS && -f $managed_release/SOURCE_REVISIONS ]] || continue
+  rm -rf -- "$managed_release"
+done
