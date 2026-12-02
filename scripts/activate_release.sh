@@ -18,7 +18,12 @@ tar --extract --gzip --file "$package" --directory "$staging" --no-same-owner
 for page in index.html struny-songs/index.html boi/index.html probnoe/index.html sitemap.xml; do
   test -s "$staging/site/$page"
 done
-if [[ -L current ]] && cmp -s "$staging/SOURCE_REVISIONS" "current/../SOURCE_REVISIONS"; then
+# Public, owner-uploaded assets live outside versioned site trees.
+# A package may not shadow this directory.
+test ! -e "$staging/site/media" && test ! -L "$staging/site/media" || exit 1
+mkdir -p shared/media
+ln -s ../../../shared/media "$staging/site/media"
+if [[ -L current && -L current/media ]] && cmp -s "$staging/SOURCE_REVISIONS" "current/../SOURCE_REVISIONS"; then
   rm -- "$package"
   exit 0
 fi
