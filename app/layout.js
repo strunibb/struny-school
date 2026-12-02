@@ -1,3 +1,5 @@
+import Script from "next/script";
+import { metrikaCounterId, metrikaInit } from "./metrika";
 import "./globals.css";
 import "./interactive.css";
 import "./hub.css";
@@ -11,6 +13,9 @@ export const metadata = {
   metadataBase: new URL(
     process.env.SITE_URL || "https://strunibb.github.io/struny-school/",
   ),
+  alternates: {
+    canonical: process.env.SITE_URL || "https://strunibb.github.io/struny-school/",
+  },
   openGraph: {
     title: "Струны будущего — школа Никиты Осадчука",
     description:
@@ -23,7 +28,23 @@ export const metadata = {
 export default function RootLayout({ children }) {
   return (
     <html lang="ru">
-      <body>{children}</body>
+      <body>
+        <Script
+          id="school-metrika"
+          strategy="afterInteractive"
+          dangerouslySetInnerHTML={{ __html: metrikaInit }}
+        />
+        <noscript>
+          <img
+            src={`https://mc.yandex.ru/watch/${metrikaCounterId}`}
+            width="1"
+            height="1"
+            alt=""
+            style={{ position: "absolute", left: "-9999px" }}
+          />
+        </noscript>
+        {children}
+      </body>
     </html>
   );
 }

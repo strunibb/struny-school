@@ -1,0 +1,123 @@
+name: Activate verified HandyHost release
+on:
+  push:
+    branches: [handyhost-preparation]
+    paths: [.github/workflows/activate-handyhost-webroot.yml]
+
+permissions: {}
+concurrency:
+  group: publish-school-handyhost
+  cancel-in-progress: false
+
+jobs:
+  activate:
+    if: vars.HANDYHOST_CUTOVER_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    environment: handyhost
+    timeout-minutes: 6
+    env:
+      SSH_KEY: ${{ secrets.HANDYHOST_SSH_KEY }}
+      KNOWN_HOSTS: ${{ secrets.HANDYHOST_KNOWN_HOSTS }}
+      SERVER: ${{ vars.HANDYHOST_SERVER }}
+      SSH_USER: ${{ vars.HANDYHOST_USER }}
+      SSH_PORT: ${{ vars.HANDYHOST_PORT }}
+    steps:
+      - name: Switch the web root and verify public HTTPS
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          printf '%s\n' "$SSH_KEY" > "$RUNNER_TEMP/deploy"
+          printf '%s\n' "$KNOWN_HOSTS" > "$RUNNER_TEMP/known_hosts"
+          ssh_cmd=(ssh -p "$SSH_PORT" -i "$RUNNER_TEMP/deploy" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$RUNNER_TEMP/known_hosts" -o ConnectTimeout=15 "$SSH_USER@$SERVER")
+          cat > "$RUNNER_TEMP/switch" <<'REMOTE'
+          set -euo pipefail
+          root=/var/www/u222729/data/strunib-releases
+          live=/var/www/u222729/data/www/strunib.ru
+          exec 9>"$root/.publish.lock"
+          flock -x 9
+          if [[ $1 == activate ]]; then
+            [[ -d $live && ! -L $live ]]
+            [[ ! -e $root/pre-automation-webroot && ! -L $root/pre-automation-webroot ]]
+            [[ $(readlink "$root/current") == releases/46883541157-1/site ]]
+            for entry in .htaccess .well-known; do
+              [[ ! -e $live/$entry && ! -L $live/$entry ]]
+            done
+            for directory in legal media cases; do
+              [[ -d $live/$directory && ! -L $live/$directory ]] || continue
+              destination="$root/shared/$directory"
+              [[ $directory != cases ]] || destination="$root/shared/media/cases"
+              mkdir -p "$destination"
+              rsync -rt -- "$live/$directory/" "$destination/"
+            done
+          fi
+          command -v python3 >/dev/null && python=python3 || python=python
+          "$python" - "$1" <<'PYTHON'
+          import ctypes
+          import os
+          import platform
+          import sys
+
+          release_root = b'/var/www/u222729/data/strunib-releases'
+          live = b'/var/www/u222729/data/www/strunib.ru'
+          target = os.path.join(release_root, b'current')
+          backup = os.path.join(release_root, b'pre-automation-webroot')
+
+          def exchange(first, second):
+              libc = ctypes.CDLL(None, use_errno=True)
+              args = (ctypes.c_int(-100), ctypes.c_char_p(first),
+                      ctypes.c_int(-100), ctypes.c_char_p(second), ctypes.c_uint(2))
+              rename = getattr(libc, 'renameat2', None)
+              if rename is not None:
+                  result = rename(*args)
+              elif platform.machine() == 'x86_64':
+                  result = libc.syscall(ctypes.c_long(316), *args)
+              else:
+                  raise RuntimeError('No supported atomic exchange function')
+              if result != 0:
+                  code = ctypes.get_errno()
+                  raise OSError(code, os.strerror(code))
+
+          if sys.argv[1] == 'activate':
+              assert os.path.isdir(live) and not os.path.islink(live)
+              assert not os.path.lexists(backup)
+              assert os.stat(live).st_dev == os.stat(release_root).st_dev
+              os.symlink(target, backup)
+              try:
+                  exchange(live, backup)
+              except Exception:
+                  os.unlink(backup)
+                  raise
+              assert os.readlink(live) == target and not os.path.islink(backup)
+              print('Public root switched; original directory preserved')
+          elif sys.argv[1] == 'revert':
+              if os.path.islink(live) and os.readlink(live) == target:
+                  assert os.path.isdir(backup) and not os.path.islink(backup)
+                  exchange(live, backup)
+                  print('Original public root restored')
+              if (os.path.isdir(live) and not os.path.islink(live) and
+                      os.path.islink(backup) and os.readlink(backup) == target):
+                  os.unlink(backup)
+          else:
+              raise RuntimeError('Unknown operation')
+          PYTHON
+          REMOTE
+
+          release=/var/www/u222729/data/strunib-releases/current
+          expected=$("${ssh_cmd[@]}" "test -d /var/www/u222729/data/www/strunib.ru && test ! -L /var/www/u222729/data/www/strunib.ru && cd '$release' && sha256sum index.html struny-songs/index.html boi/index.html")
+          [[ $(printf '%s\n' "$expected" | wc -l) -eq 3 ]]
+          restore_on_failure() {
+            local status=$?
+            if [[ $status != 0 ]]; then
+              "${ssh_cmd[@]}" 'bash -s -- revert' < "$RUNNER_TEMP/switch" || echo 'Automatic restoration failed' >&2
+            fi
+          }
+          trap restore_on_failure EXIT
+          "${ssh_cmd[@]}" 'bash -s -- activate' < "$RUNNER_TEMP/switch"
+          while read -r hash file; do
+            route=${file%index.html}
+            actual=$(curl -fsS --max-time 12 "https://strunib.ru/$route?release-check=$GITHUB_RUN_ID" | sha256sum | cut -d ' ' -f1)
+            [[ $actual == "$hash" ]]
+            printf 'Public HTTPS and release content verified: /%s\n' "$route"
+          done <<< "$expected"
+          trap - EXIT

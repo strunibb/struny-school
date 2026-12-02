@@ -1,0 +1,181 @@
+name: Publish school to HandyHost
+on:
+  push:
+    branches: [main, handyhost-preparation]
+  repository_dispatch:
+    types: [school-resource-updated]
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Publish a release or restore the previous release
+        type: choice
+        options: [publish, rollback]
+        default: publish
+  schedule:
+    - cron: "27 * * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-school-handyhost
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: >
+      (github.ref == 'refs/heads/main' && vars.HANDYHOST_PUBLISH_ENABLED == 'true') ||
+      (github.ref == 'refs/heads/handyhost-preparation' && vars.HANDYHOST_STAGE_ENABLED == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: handyhost
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Identify school and resource revisions
+        if: inputs.operation != 'rollback'
+        id: versions
+        run: |
+          python3 - <<'PYTHON'
+          import hashlib
+          import os
+          import runpy
+          import subprocess
+          sites = runpy.run_path("scripts/build_handyhost.py")["SITES"]
+          revisions = [os.environ["GITHUB_SHA"]]
+          for repo, branch in sorted(sites.items()):
+              remote = f"https://github.com/strunibb/{repo}.git"
+              line = subprocess.check_output(
+                  ["git", "ls-remote", "--exit-code", remote, f"refs/heads/{branch}"], text=True
+              )
+              revisions.append(line.split()[0])
+          digest = hashlib.sha256("\n".join(revisions).encode()).hexdigest()
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              print(f"key=handyhost-production-v1-{digest}", file=out)
+          PYTHON
+      - uses: actions/cache/restore@v4
+        if: inputs.operation != 'rollback'
+        id: published
+        with:
+          path: .published-handyhost
+          key: ${{ steps.versions.outputs.key }}
+          lookup-only: true
+      - uses: actions/setup-node@v4
+        if: inputs.operation != 'rollback' && (steps.published.outputs.cache-hit != 'true' || github.event_name == 'workflow_dispatch')
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@v5
+        if: inputs.operation != 'rollback' && (steps.published.outputs.cache-hit != 'true' || github.event_name == 'workflow_dispatch')
+        with:
+          python-version: '3.12'
+      - run: npm ci
+        if: inputs.operation != 'rollback' && (steps.published.outputs.cache-hit != 'true' || github.event_name == 'workflow_dispatch')
+      - name: Build and verify static release
+        if: inputs.operation != 'rollback' && (steps.published.outputs.cache-hit != 'true' || github.event_name == 'workflow_dispatch')
+        run: |
+          python3 scripts/build_handyhost.py --output "$RUNNER_TEMP/school"
+          cd "$RUNNER_TEMP/school"
+          jq -r '.sha256 | to_entries[] | "\(.value)  \(.key)"' manifest.json > SHA256SUMS
+          jq -Sc '.sources' manifest.json > SOURCE_REVISIONS
+          (cd site && sha256sum --quiet --check ../SHA256SUMS)
+          tar -czf "$RUNNER_TEMP/site.tar.gz" site manifest.json SHA256SUMS SOURCE_REVISIONS
+      - name: Publish or restore a release
+        if: steps.published.outputs.cache-hit != 'true' || github.event_name == 'workflow_dispatch'
+        env:
+          SSH_KEY: ${{ secrets.HANDYHOST_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.HANDYHOST_KNOWN_HOSTS }}
+          SERVER: ${{ vars.HANDYHOST_SERVER }}
+          SSH_USER: ${{ vars.HANDYHOST_USER }}
+          SSH_PORT: ${{ vars.HANDYHOST_PORT || '22' }}
+          STAGE_ROLLBACK_TEST: ${{ vars.HANDYHOST_STAGE_TEST_ROLLBACK }}
+          OPERATION: ${{ inputs.operation || 'publish' }}
+          RELEASE_ROOT: ${{ vars.HANDYHOST_RELEASE_ROOT }}
+        run: |
+          set -euo pipefail
+          [[ $SERVER =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]*$ && $SSH_USER =~ ^[a-zA-Z0-9_][a-zA-Z0-9_-]*$ ]]
+          [[ $SSH_PORT =~ ^[0-9]+$ && $RELEASE_ROOT =~ ^/([a-zA-Z0-9_-]+/)*[a-zA-Z0-9_-]+$ ]]
+          [[ -n $SSH_KEY && -n $KNOWN_HOSTS ]]
+          if [[ $GITHUB_REF == refs/heads/handyhost-preparation ]]; then
+            [[ $RELEASE_ROOT == /var/www/u222729/data/strunib-releases ]]
+          fi
+          umask 077
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          options=(-i ~/.ssh/deploy -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=15)
+          target="$SSH_USER@$SERVER"
+          if [[ $OPERATION == rollback ]]; then
+            ssh "${options[@]}" -p "$SSH_PORT" "$target" "bash -s -- '$RELEASE_ROOT' rollback" < scripts/activate_release.sh
+            exit 0
+          fi
+          if [[ $GITHUB_REF == refs/heads/main ]]; then
+            live_before=$(ssh "${options[@]}" -p "$SSH_PORT" "$target" "
+              test \"\$(readlink /var/www/u222729/data/www/strunib.ru)\" = '$RELEASE_ROOT/current' &&
+              readlink '$RELEASE_ROOT/current'
+            ")
+          fi
+          release="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          ssh "${options[@]}" -p "$SSH_PORT" "$target" "mkdir -p '$RELEASE_ROOT/incoming'"
+          scp "${options[@]}" -P "$SSH_PORT" "$RUNNER_TEMP/site.tar.gz" "$target:$RELEASE_ROOT/incoming/$release.tar.gz"
+          ssh "${options[@]}" -p "$SSH_PORT" "$target" "bash -s -- '$RELEASE_ROOT' '$release' '/var/www/u222729/data/www/strunib.ru'" < scripts/activate_release.sh
+          if [[ $GITHUB_REF == refs/heads/main ]]; then
+            live_after=$(ssh "${options[@]}" -p "$SSH_PORT" "$target" "readlink '$RELEASE_ROOT/current'")
+            verify_public() {
+              local route file expected actual
+              for route in / /struny-songs/ /boi/; do
+                file="$RUNNER_TEMP/school/site${route}index.html"
+                expected=$(sha256sum "$file" | cut -d ' ' -f1) || return 1
+                actual=$(curl -fsS --max-time 12 "https://strunib.ru${route}?release-check=$release" | sha256sum | cut -d ' ' -f1) || return 1
+                [[ $actual == "$expected" ]] || return 1
+                printf 'Public release verified: %s\n' "$route"
+              done
+            }
+            if ! verify_public; then
+              if [[ $live_before != "$live_after" ]]; then
+                ssh "${options[@]}" -p "$SSH_PORT" "$target" "bash -s -- '$RELEASE_ROOT' rollback" < scripts/activate_release.sh
+              fi
+              echo 'Public release verification failed' >&2
+              exit 1
+            fi
+          fi
+          if [[ $GITHUB_REF == refs/heads/handyhost-preparation ]]; then
+            ssh "${options[@]}" -p "$SSH_PORT" "$target" "bash -s -- '$RELEASE_ROOT' '$GITHUB_SHA'" <<'VERIFY'
+          set -euo pipefail
+          cd "$1"
+          active_site=$(readlink current)
+          [[ $active_site =~ ^releases/[0-9]+-[0-9]+/site$ ]]
+          grep -Fq "$2" current/../SOURCE_REVISIONS
+          for route in index.html struny-songs/index.html boi/index.html; do
+            test -s "current/$route"
+          done
+          test "$(readlink -f current/media)" = "$PWD/shared/media"
+          test "$(readlink -f current/legal)" = "$PWD/shared/legal"
+          printf 'Staged revisions: '
+          cat current/../SOURCE_REVISIONS
+          du -sh releases shared
+          VERIFY
+            if [[ $STAGE_ROLLBACK_TEST == true ]]; then
+              for link in current previous; do
+                ssh "${options[@]}" -p "$SSH_PORT" "$target" "test -d '$RELEASE_ROOT/$link' && test -L '$RELEASE_ROOT/$link'"
+              done
+              active_site=$(ssh "${options[@]}" -p "$SSH_PORT" "$target" "readlink '$RELEASE_ROOT/current'")
+              previous_site=$(ssh "${options[@]}" -p "$SSH_PORT" "$target" "readlink '$RELEASE_ROOT/previous'")
+              [[ $active_site != "$previous_site" ]]
+              for expected in "$previous_site" "$active_site"; do
+                ssh "${options[@]}" -p "$SSH_PORT" "$target" "bash -s -- '$RELEASE_ROOT' rollback" < scripts/activate_release.sh
+                restored=$(ssh "${options[@]}" -p "$SSH_PORT" "$target" "readlink '$RELEASE_ROOT/current'")
+                [[ $restored == "$expected" ]]
+              done
+              printf 'Staged rollback and restore passed.\n'
+            fi
+          fi
+      - name: Mark successfully published revisions
+        if: inputs.operation != 'rollback' && steps.published.outputs.cache-hit != 'true'
+        run: touch .published-handyhost
+      - uses: actions/cache/save@v4
+        if: inputs.operation != 'rollback' && steps.published.outputs.cache-hit != 'true'
+        with:
+          path: .published-handyhost
+          key: ${{ steps.versions.outputs.key }}

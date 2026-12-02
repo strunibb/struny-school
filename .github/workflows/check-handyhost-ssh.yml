@@ -1,0 +1,22 @@
+name: Check HandyHost SSH reachability
+on:
+  push:
+    branches: [handyhost-preparation]
+    paths: [.github/workflows/check-handyhost-ssh.yml]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ssh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Fetch SSH host keys without authenticating
+        run: |
+          set -euo pipefail
+          ssh-keyscan -T 8 -t ed25519 -p 34716 109.95.210.44 > "$RUNNER_TEMP/handyhost.keys"
+          test -s "$RUNNER_TEMP/handyhost.keys"
+          fingerprint="$(ssh-keygen -lf "$RUNNER_TEMP/handyhost.keys" | awk 'NR == 1 {print $2}')"
+          test "$fingerprint" = 'SHA256:UPXbC1CYUr26AeKADp3uzSlBwih8nrDIL9XQbm2/PxA'
+          cat "$RUNNER_TEMP/handyhost.keys"

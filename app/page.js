@@ -1,13 +1,22 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { DirectionCard, Techniques } from "./interactive";
+import { getDirectCampaignLine, reachMetrikaGoal } from "./metrika";
 import SectionIcon from "./section-icons";
 
 const telegram = "https://t.me/nikguitar";
 const channel = "https://t.me/nikguita";
 const booking = "https://n1313298.yclients.ru";
 const reviews = "https://profi.ru/profile/OsadchukNA2/";
-const catalog = "https://strunibb.github.io/struny-songs/";
+const resourceOrigin = process.env.NEXT_PUBLIC_RESOURCE_ORIGIN || "https://strunibb.github.io";
+const catalog = resourceOrigin + "/struny-songs/";
+const hybridSelection = "Гитара «2+2» — 2 990 ₽ за четыре недели";
+const contactGoals = new Map([
+  ["Курс «Базовый минимум»", "course_tg_open"],
+  ["Курс с проверкой заданий", "course_plus_tg_open"],
+  ["Индивидуальные онлайн-уроки", "lessons_tg_open"],
+  ["Абонемент «2+2»", "hybrid_tg_open"],
+]);
 const lessonRequest =
   telegram +
   "?text=" +
@@ -64,6 +73,7 @@ const coursePlans = [
   {
     title: "Самостоятельно",
     price: "5 990",
+    goal: "course_tg_open",
     selection: "Курс «Базовый минимум» самостоятельно — 5 990 ₽",
     points: [
       "Полная программа курса",
@@ -76,6 +86,7 @@ const coursePlans = [
   {
     title: "С проверкой",
     price: "9 990",
+    goal: "course_plus_tg_open",
     selection: "Курс «Базовый минимум» с проверкой — 9 990 ₽",
     points: [
       "Та же полная программа курса",
@@ -208,13 +219,14 @@ function Logo() {
     </span>
   );
 }
-function OutLink({ href, children, className = "" }) {
+function OutLink({ href, children, className = "", onClick }) {
   return (
     <a
       className={className}
       href={href}
       target="_blank"
       rel="noopener noreferrer"
+      onClick={onClick}
     >
       {children}
     </a>
@@ -265,6 +277,8 @@ function BookingDialog({
   instrument,
   initialLevel,
   guitarOnly = false,
+  goal,
+  campaignLine,
   onClose,
 }) {
   const [step, setStep] = useState(0);
@@ -277,6 +291,7 @@ function BookingDialog({
     "Инструмент: " + choice,
     "Уровень: " + level,
     "Интересует: " + selection,
+    campaignLine,
   ]
     .filter(Boolean)
     .join("\n");
@@ -356,6 +371,7 @@ function BookingDialog({
           <OutLink
             className="button lime full"
             href={telegram + "?text=" + encodeURIComponent(message)}
+            onClick={() => reachMetrikaGoal(goal)}
           >
             Продолжить в Telegram <Icon name="external" />
           </OutLink>
@@ -368,7 +384,7 @@ function BookingDialog({
               ← Назад
             </button>
             {!guitarOnly && (
-              <OutLink href={booking}>
+              <OutLink href={booking} onClick={() => reachMetrikaGoal("lessons_booking_open")}>
                 Онлайн-запись <Icon name="external" className="inline-icon" />
               </OutLink>
             )}
@@ -435,12 +451,14 @@ export default function Home() {
   const [leadContact, setLeadContact] = useState("");
   const [leadFormat, setLeadFormat] = useState("Курс «Базовый минимум»");
   const [leadGoal, setLeadGoal] = useState("");
+  const [campaignLine, setCampaignLine] = useState(null);
   const menuRef = useRef(null);
   const menuButton = useRef(null);
 
   useEffect(() => {
     const readLocation = () => {
       const params = new URLSearchParams(window.location.search);
+      setCampaignLine(getDirectCampaignLine(params));
       const index = instruments.findIndex((item) => item.id === params.get("instrument"));
       setInstrument(index >= 0 ? index : 0);
     };
@@ -467,7 +485,7 @@ export default function Home() {
     url.searchParams.set("instrument", instruments[index].id);
     window.history.replaceState(null, "", url);
   };
-  const openBooking = (selection = "Подобрать обучение", guitarOnly = false) => {
+  const openBooking = (selection = "Подобрать обучение", guitarOnly = false, goal) => {
     setMenu(false);
     setDetailView(null);
     setModal({
@@ -475,6 +493,7 @@ export default function Home() {
       selection,
       instrument: guitarOnly ? "Гитара" : instruments[instrument].name,
       guitarOnly,
+      goal,
       initialLevel: selectedLevel,
     });
   };
@@ -520,8 +539,10 @@ export default function Home() {
       "Интересует: " + leadFormat + ".",
       leadContact.trim() ? "Связаться со мной: " + leadContact.trim() + "." : null,
       leadGoal.trim() ? "Хочу научиться: " + leadGoal.trim() : null,
+      campaignLine,
     ].filter(Boolean).join("\n");
-    window.location.href = telegram + "?text=" + encodeURIComponent(message);
+    const url = telegram + "?text=" + encodeURIComponent(message);
+    reachMetrikaGoal(contactGoals.get(leadFormat), () => window.location.assign(url));
   };
 
   return (
@@ -602,10 +623,10 @@ export default function Home() {
                 {coursePlans.map((plan, i) => <div className="rev-mini-price" key={plan.title}>
                   <div><span>{plan.title}</span><strong>{plan.price} ₽</strong></div>
                   <p>{i === 0 ? "Полный курс · доступ на год" : "Полный курс · год доступа · 6 месяцев проверки ДЗ"}</p>
-                  <div className="rev-price-actions"><button onClick={() => openBooking(plan.selection, true)}>Выбрать <Icon name="arrow" /></button></div>
+                  <div className="rev-price-actions"><button onClick={() => openBooking(plan.selection, true, plan.goal)}>Выбрать <Icon name="arrow" /></button></div>
                 </div>)}
                 <div className="rev-course-details-action"><button className="button outline rev-details-button" type="button" aria-haspopup="dialog" aria-controls="course-details" onClick={() => setDetailView("course")}>Подробнее <span className="details-switch" aria-hidden="true" /></button></div>
-                <a className="rev-sample" href={lessonRequest} target="_blank" rel="noopener noreferrer">Посмотреть пример урока <Icon name="external" /></a>
+                <OutLink className="rev-sample" href={lessonRequest} onClick={() => reachMetrikaGoal("course_sample_open")}>Посмотреть пример урока <Icon name="external" /></OutLink>
               </div>
               <div className="rev-learning-examples rev-course-examples">
                 <h4>Как выглядит курс изнутри</h4>
@@ -632,7 +653,7 @@ export default function Home() {
                 <h3>Индивидуальные онлайн-уроки</h3>
                 <p>На личных уроках мы разбираем все «подвохи», учимся тому, что вам действительно нравится, и пропускаем лишнюю теорию.</p>
                 <div className="rev-price-line"><strong>3 990 ₽</strong><span>/ 4 занятия</span></div>
-                <div className="rev-primary-actions"><button className="button lime" onClick={() => openBooking("Индивидуально — 4 × 40 минут, 3 990 ₽")}>Записаться на уроки <Icon name="arrow" /></button><button className="button outline rev-details-button" type="button" aria-haspopup="dialog" aria-controls="personal-details" onClick={() => setDetailView("personal")}>Подробнее <span className="details-switch" aria-hidden="true" /></button></div>
+                <div className="rev-primary-actions"><button className="button lime" onClick={() => openBooking("Индивидуально — 4 × 40 минут, 3 990 ₽", false, "lessons_tg_open")}>Записаться на уроки <Icon name="arrow" /></button><button className="button outline rev-details-button" type="button" aria-haspopup="dialog" aria-controls="personal-details" onClick={() => setDetailView("personal")}>Подробнее <span className="details-switch" aria-hidden="true" /></button></div>
               </div>
               <div className="rev-offer-visual rev-personal-visual">
                 <img className="rev-offer-main-img" src="./personal-lesson.webp" loading="lazy" alt="Никита объясняет материал ученику на онлайн-уроке" width="1000" height="667" />
@@ -652,6 +673,22 @@ export default function Home() {
 
 
 
+            </article>
+            <article className="rev-offer rev-offer-personal" id="hybrid">
+              <div className="rev-offer-copy">
+                <h3>Гитара «2+2»</h3>
+                <p>Два индивидуальных онлайн-урока по 40 минут и две недели самостоятельной практики по видеозаданиям. На каждой самостоятельной неделе Никита проверит одну запись.</p>
+                <p>Видеозадания подбираются под ваши задачи. Полный видеокурс приобретается отдельно.</p>
+                <div className="rev-price-line"><strong>2 990 ₽</strong><span>/ 4 недели</span></div>
+                <div className="rev-primary-actions">
+                  <button className="button lime" type="button" onClick={() => openBooking(hybridSelection, true, "hybrid_tg_open")}>
+                    Выбрать «2+2» <Icon name="arrow" />
+                  </button>
+                </div>
+              </div>
+              <div className="rev-offer-visual">
+                <img className="rev-offer-main-img" src="./material-trainer.webp" loading="lazy" alt="Никита показывает упражнение с тренажёром ритма" width="960" height="540" />
+              </div>
             </article>
             <article className="rev-offer rev-offer-catalog" id="catalog">
               <div className="rev-offer-visual rev-catalog-visual">
@@ -713,6 +750,7 @@ export default function Home() {
                 <label>Что интересует<select value={leadFormat} onChange={(e) => setLeadFormat(e.target.value)}><option>Курс «Базовый минимум»</option><option>Курс с проверкой заданий</option><option>Индивидуальные онлайн-уроки</option><option>Абонемент «2+2»</option><option>Разборы песен и табы</option><option>Помогите выбрать</option></select></label>
                 <label>Какая музыка нравится?<textarea value={leadGoal} onChange={(e) => setLeadGoal(e.target.value)} maxLength="300" placeholder="Песня или цель занятий" rows="2" /></label>
                 <button className="button lime full" type="submit">Открыть заявку в Telegram <Icon name="arrow" /></button>
+                <p className="form-note">В Telegram откроется черновик. Отправьте его Никите, чтобы он получил заявку.</p>
 
               </form>
             </div>
@@ -738,7 +776,7 @@ export default function Home() {
                   <img key={courseSongs[songIndex].cover} className="song-cover" src={`./song-covers/${courseSongs[songIndex].cover}.webp`} alt={`Обложка релиза «${courseSongs[songIndex].release}»`} width="600" height="600" />
                   <div><span>{courseSongs[songIndex].artist}</span><strong>{courseSongs[songIndex].title}</strong></div>
                 </div>
-                <button className="button primary" onClick={() => openBooking("Курс «Базовый минимум» — хочу сыграть «" + courseSongs[songIndex].title + "»", true)}>Хочу научиться <Icon name="arrow" /></button>
+                <button className="button primary" onClick={() => openBooking("Курс «Базовый минимум» — хочу сыграть «" + courseSongs[songIndex].title + "»", true, "course_tg_open")}>Хочу научиться <Icon name="arrow" /></button>
               </div>
               <div className="song-picker-list" role="group" aria-label="Выберите песню из курса">
                 {courseSongs.map((song, i) => <button key={song.artist + song.title} className={"song-pick" + (songIndex === i ? " active" : "")} aria-pressed={songIndex === i} onClick={() => setSongIndex(i)}><span>{String(i + 1).padStart(2, "0")}</span><strong>{song.title}</strong><small>{song.artist}</small></button>)}
@@ -748,7 +786,7 @@ export default function Home() {
         </div>
         <div className="rev-gift rev-gift-detail" id="gift">
           <div className="course-gift">
-            <div className="gift-story"><span className="gift-kicker">✦ БОНУС К ОБУЧЕНИЮ</span><h2>Подарок к курсу</h2><p>В подарок — тренажёры боя и аккордов, а также PDF со схемами для занятий.</p><div className="rev-gift-links"><a href="https://strunibb.github.io/boi/">Тренажёр боя <Icon name="external" /></a><a href="https://strunibb.github.io/akkordi_guitarpro/">Тренажёр аккордов <Icon name="external" /></a></div></div>
+            <div className="gift-story"><span className="gift-kicker">✦ БОНУС К ОБУЧЕНИЮ</span><h2>Подарок к курсу</h2><p>В подарок — тренажёры боя и аккордов, а также PDF со схемами для занятий.</p><div className="rev-gift-links"><a href={resourceOrigin + "/boi/"}>Тренажёр боя <Icon name="external" /></a><a href={resourceOrigin + "/akkordi_guitarpro/"}>Тренажёр аккордов <Icon name="external" /></a></div></div>
             <div className="gift-gallery" aria-label="Подарки к курсу">
               <div className="gift-item gift-present"><SectionIcon name="gift" className="gift-art" /><strong>Подарок</strong><small>К каждому тарифу</small></div>
               <div className="gift-item gift-pdf"><SectionIcon name="pdf" className="gift-art" /><strong>PDF-блокнот</strong><small>Схемы и упражнения</small></div>
@@ -766,13 +804,13 @@ export default function Home() {
                     <div><strong>4 занятия — 3 990 ₽ / месяц</strong><p>Личный урок раз в неделю. Абонемент на два месяца — 7 490 ₽ за 8 занятий.</p></div>
                     <div><strong>«2+2» — 2 990 ₽ / месяц</strong><p>В течение четырёх недель чередуются видеоуроки и личные онлайн-встречи: два урока по видеосвязи и две недели по видеоматериалам.</p></div>
                     <div><strong>8 занятий — 7 490 ₽ / месяц</strong><p>Два личных урока в неделю по 40 минут.</p></div>
-                    <button className="button lime" onClick={() => openBooking("Индивидуальные уроки — подобрать абонемент")}>Выбрать абонемент <Icon name="arrow" /></button>
+                    <button className="button lime" onClick={() => openBooking("Индивидуальные уроки — подобрать абонемент", false, "lessons_tg_open")}>Выбрать абонемент <Icon name="arrow" /></button>
                   </div>
                 </div>
                 <Techniques />
               </div></div></Dialog>}
       {detailView === "catalog" && <Dialog title="Разборы песен и табы" wide details onClose={() => setDetailView(null)}><div className="rev-details-content"><div className="rev-detail-panel" id="catalog-details"><div className="rev-detail-top"><div><span className="rev-kicker">КАТАЛОГ ПЕСЕН</span><p>В каталоге есть разборы песен и табы. На странице каждой песни указан состав материалов и цена.</p></div></div><a className="button lime" href={catalog}>Перейти к песням <Icon name="arrow" /></a></div></div></Dialog>}
-      {modal?.type === "booking" && <BookingDialog selection={modal.selection} instrument={modal.instrument} initialLevel={modal.initialLevel} guitarOnly={modal.guitarOnly} onClose={() => setModal(null)} />}
+      {modal?.type === "booking" && <BookingDialog selection={modal.selection} instrument={modal.instrument} initialLevel={modal.initialLevel} guitarOnly={modal.guitarOnly} goal={modal.goal} campaignLine={campaignLine} onClose={() => setModal(null)} />}
       {modal?.type === "case" && <Dialog title={"Кейс " + modal.item.id} wide onClose={() => setModal(null)}><video className="case-story-player" src={modal.item.video} controls autoPlay playsInline preload="auto">Ваш браузер не поддерживает воспроизведение видео.</video></Dialog>}
     </div>
   );
