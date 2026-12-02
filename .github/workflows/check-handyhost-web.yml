@@ -1,0 +1,41 @@
+name: Verify staged HandyHost website
+on:
+  push:
+    branches: [handyhost-preparation]
+    paths: [.github/workflows/check-handyhost-web.yml]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    environment: handyhost
+    timeout-minutes: 5
+    env:
+      SSH_KEY: ${{ secrets.HANDYHOST_SSH_KEY }}
+      KNOWN_HOSTS: ${{ secrets.HANDYHOST_KNOWN_HOSTS }}
+      SERVER: ${{ vars.HANDYHOST_SERVER }}
+      SSH_USER: ${{ vars.HANDYHOST_USER }}
+      SSH_PORT: ${{ vars.HANDYHOST_PORT }}
+    steps:
+      - name: Compare release files with HTTPS responses
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          printf '%s\n' "$SSH_KEY" > "$RUNNER_TEMP/deploy"
+          printf '%s\n' "$KNOWN_HOSTS" > "$RUNNER_TEMP/known_hosts"
+          ssh_cmd=(ssh -p "$SSH_PORT" -i "$RUNNER_TEMP/deploy" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$RUNNER_TEMP/known_hosts" -o ConnectTimeout=15 "$SSH_USER@$SERVER")
+          live=/var/www/u222729/data/www/strunib.ru
+          release=/var/www/u222729/data/strunib-releases/current
+          prefix="release-check-$(openssl rand -hex 12)"
+          probe="$live/$prefix"
+          "${ssh_cmd[@]}" "test -d '$release' && ln -s '$release' '$probe'"
+          trap '"${ssh_cmd[@]}" "test -L '\''$probe'\'' && unlink '\''$probe'\''"' EXIT
+          for route in index.html struny-songs/index.html boi/index.html; do
+            expected=$("${ssh_cmd[@]}" "sha256sum '$release/$route'" | cut -d ' ' -f1)
+            actual=$(curl -fsS --max-time 12 "https://strunib.ru/$prefix/$route" | sha256sum | cut -d ' ' -f1)
+            test "$actual" = "$expected"
+            printf 'HTTPS and content verified: %s\n' "$route"
+          done
