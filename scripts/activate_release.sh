@@ -3,11 +3,31 @@ set -euo pipefail
 
 root=$1
 release=$2
-[[ $root == /* && $root != / && $release =~ ^[0-9]+-[0-9]+$ ]]
+[[ $root == /* && $root != / ]]
+[[ $release == rollback || $release =~ ^[0-9]+-[0-9]+$ ]]
 cd "$root"
 exec 9>.publish.lock
 flock -x 9
 [[ ! -e current || -L current ]]
+
+if [[ $release == rollback ]]; then
+  active_site=$(readlink current)
+  previous_site=$(readlink previous)
+  for site in "$active_site" "$previous_site"; do
+    [[ $site =~ ^releases/[0-9]+-[0-9]+/site$ && -d $site ]]
+  done
+  [[ $active_site != "$previous_site" ]]
+  (cd "$previous_site" && sha256sum --quiet --check ../SHA256SUMS)
+  links=$(mktemp -d .rollback.XXXXXXXX)
+  trap 'rm -rf -- "$links"' EXIT
+  ln -s "$previous_site" "$links/current"
+  ln -s "$active_site" "$links/previous"
+  mv -Tf "$links/current" current
+  mv -Tf "$links/previous" previous
+  printf 'Restored %s\n' "$previous_site"
+  exit 0
+fi
+
 package="incoming/$release.tar.gz"
 destination="releases/$release"
 mkdir -p releases
