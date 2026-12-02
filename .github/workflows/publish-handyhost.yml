@@ -113,6 +113,21 @@ jobs:
           ssh "${options[@]}" -p "$SSH_PORT" "$target" "mkdir -p '$RELEASE_ROOT/incoming'"
           scp "${options[@]}" -P "$SSH_PORT" "$RUNNER_TEMP/site.tar.gz" "$target:$RELEASE_ROOT/incoming/$release.tar.gz"
           ssh "${options[@]}" -p "$SSH_PORT" "$target" "bash -s -- '$RELEASE_ROOT' '$release' '/var/www/u222729/data/www/strunib.ru'" < scripts/activate_release.sh
+          if [[ $GITHUB_REF == refs/heads/handyhost-preparation ]]; then
+            ssh "${options[@]}" -p "$SSH_PORT" "$target" "bash -s -- '$RELEASE_ROOT' '$release'" <<'VERIFY'
+          set -euo pipefail
+          cd "$1"
+          test "$(readlink current)" = "releases/$2/site"
+          for route in index.html struny-songs/index.html boi/index.html; do
+            test -s "current/$route"
+          done
+          test "$(readlink -f current/media)" = "$PWD/shared/media"
+          test "$(readlink -f current/legal)" = "$PWD/shared/legal"
+          printf 'Staged revisions: '
+          cat "releases/$2/SOURCE_REVISIONS"
+          du -sh releases shared
+          VERIFY
+          fi
       - name: Mark successfully published revisions
         if: inputs.operation != 'rollback' && steps.published.outputs.cache-hit != 'true'
         run: touch .published-handyhost
