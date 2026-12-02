@@ -89,6 +89,7 @@ jobs:
           SERVER: ${{ vars.HANDYHOST_SERVER }}
           SSH_USER: ${{ vars.HANDYHOST_USER }}
           SSH_PORT: ${{ vars.HANDYHOST_PORT || '22' }}
+          STAGE_ROLLBACK_TEST: ${{ vars.HANDYHOST_STAGE_TEST_ROLLBACK }}
           OPERATION: ${{ inputs.operation || 'publish' }}
           RELEASE_ROOT: ${{ vars.HANDYHOST_RELEASE_ROOT }}
         run: |
@@ -114,19 +115,35 @@ jobs:
           scp "${options[@]}" -P "$SSH_PORT" "$RUNNER_TEMP/site.tar.gz" "$target:$RELEASE_ROOT/incoming/$release.tar.gz"
           ssh "${options[@]}" -p "$SSH_PORT" "$target" "bash -s -- '$RELEASE_ROOT' '$release' '/var/www/u222729/data/www/strunib.ru'" < scripts/activate_release.sh
           if [[ $GITHUB_REF == refs/heads/handyhost-preparation ]]; then
-            ssh "${options[@]}" -p "$SSH_PORT" "$target" "bash -s -- '$RELEASE_ROOT' '$release'" <<'VERIFY'
+            ssh "${options[@]}" -p "$SSH_PORT" "$target" "bash -s -- '$RELEASE_ROOT' '$GITHUB_SHA'" <<'VERIFY'
           set -euo pipefail
           cd "$1"
-          test "$(readlink current)" = "releases/$2/site"
+          active_site=$(readlink current)
+          [[ $active_site =~ ^releases/[0-9]+-[0-9]+/site$ ]]
+          grep -Fq "$2" current/../SOURCE_REVISIONS
           for route in index.html struny-songs/index.html boi/index.html; do
             test -s "current/$route"
           done
           test "$(readlink -f current/media)" = "$PWD/shared/media"
           test "$(readlink -f current/legal)" = "$PWD/shared/legal"
           printf 'Staged revisions: '
-          cat "releases/$2/SOURCE_REVISIONS"
+          cat current/../SOURCE_REVISIONS
           du -sh releases shared
           VERIFY
+            if [[ $STAGE_ROLLBACK_TEST == true ]]; then
+              for link in current previous; do
+                ssh "${options[@]}" -p "$SSH_PORT" "$target" "test -d '$RELEASE_ROOT/$link' && test -L '$RELEASE_ROOT/$link'"
+              done
+              active_site=$(ssh "${options[@]}" -p "$SSH_PORT" "$target" "readlink '$RELEASE_ROOT/current'")
+              previous_site=$(ssh "${options[@]}" -p "$SSH_PORT" "$target" "readlink '$RELEASE_ROOT/previous'")
+              [[ $active_site != "$previous_site" ]]
+              for expected in "$previous_site" "$active_site"; do
+                ssh "${options[@]}" -p "$SSH_PORT" "$target" "bash -s -- '$RELEASE_ROOT' rollback" < scripts/activate_release.sh
+                restored=$(ssh "${options[@]}" -p "$SSH_PORT" "$target" "readlink '$RELEASE_ROOT/current'")
+                [[ $restored == "$expected" ]]
+              done
+              printf 'Staged rollback and restore passed.\n'
+            fi
           fi
       - name: Mark successfully published revisions
         if: inputs.operation != 'rollback' && steps.published.outputs.cache-hit != 'true'
