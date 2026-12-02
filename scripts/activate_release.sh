@@ -3,6 +3,7 @@ set -euo pipefail
 
 root=$1
 release=$2
+live_root=${3:-}
 [[ $root == /* && $root != / ]]
 [[ $release == rollback || $release =~ ^[0-9]+-[0-9]+$ ]]
 cd "$root"
@@ -38,6 +39,19 @@ tar --extract --gzip --file "$package" --directory "$staging" --no-same-owner
 for page in index.html struny-songs/index.html boi/index.html probnoe/index.html sitemap.xml; do
   test -s "$staging/site/$page"
 done
+# Seed shared files once from the public tree before the first managed release.
+if [[ ! -L current && -n $live_root ]]; then
+  [[ $live_root == /var/www/u222729/data/www/strunib.ru && -d $live_root && ! -L $live_root ]]
+  for directory in media legal cases; do
+    source_path="$live_root/$directory"
+    [[ -d $source_path && ! -L $source_path ]] || continue
+    shared_path="shared/$directory"
+    [[ $directory != cases ]] || shared_path=shared/media/cases
+    mkdir -p "$shared_path"
+    rsync -rt --ignore-existing -- "$source_path/" "$shared_path/"
+  done
+fi
+
 # These directories are managed on the hosting account outside releases.
 for directory in media legal; do
   [[ ! -e "$staging/site/$directory" && ! -L "$staging/site/$directory" ]]
