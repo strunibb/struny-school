@@ -112,7 +112,7 @@ jobs:
           release="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           ssh "${options[@]}" -p "$SSH_PORT" "$target" "mkdir -p '$RELEASE_ROOT/incoming'"
           scp "${options[@]}" -P "$SSH_PORT" "$RUNNER_TEMP/site.tar.gz" "$target:$RELEASE_ROOT/incoming/$release.tar.gz"
-          ssh "${options[@]}" -p "$SSH_PORT" "$target" "bash -s -- '$RELEASE_ROOT' '$release'" < scripts/activate_release.sh
+          ssh "${options[@]}" -p "$SSH_PORT" "$target" "bash -s -- '$RELEASE_ROOT' '$release' '/var/www/u222729/data/www/strunib.ru'" < scripts/activate_release.sh
       - name: Mark successfully published revisions
         if: inputs.operation != 'rollback' && steps.published.outputs.cache-hit != 'true'
         run: touch .published-handyhost
