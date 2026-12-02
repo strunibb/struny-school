@@ -5,6 +5,12 @@ on:
   repository_dispatch:
     types: [school-resource-updated]
   workflow_dispatch:
+    inputs:
+      operation:
+        description: Publish a release or restore the previous release
+        type: choice
+        options: [publish, rollback]
+        default: publish
   schedule:
     - cron: "27 * * * *"
 
@@ -26,6 +32,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Identify school and resource revisions
+        if: inputs.operation != 'rollback'
         id: versions
         run: |
           python3 - <<'PYTHON'
@@ -46,24 +53,25 @@ jobs:
               print(f"key=handyhost-production-v1-{digest}", file=out)
           PYTHON
       - uses: actions/cache/restore@v4
+        if: inputs.operation != 'rollback'
         id: published
         with:
           path: .published-handyhost
           key: ${{ steps.versions.outputs.key }}
           lookup-only: true
       - uses: actions/setup-node@v4
-        if: steps.published.outputs.cache-hit != 'true' || github.event_name == 'workflow_dispatch'
+        if: inputs.operation != 'rollback' && (steps.published.outputs.cache-hit != 'true' || github.event_name == 'workflow_dispatch')
         with:
           node-version: 22
           cache: npm
       - uses: actions/setup-python@v5
-        if: steps.published.outputs.cache-hit != 'true' || github.event_name == 'workflow_dispatch'
+        if: inputs.operation != 'rollback' && (steps.published.outputs.cache-hit != 'true' || github.event_name == 'workflow_dispatch')
         with:
           python-version: '3.12'
       - run: npm ci
-        if: steps.published.outputs.cache-hit != 'true' || github.event_name == 'workflow_dispatch'
+        if: inputs.operation != 'rollback' && (steps.published.outputs.cache-hit != 'true' || github.event_name == 'workflow_dispatch')
       - name: Build and verify static release
-        if: steps.published.outputs.cache-hit != 'true' || github.event_name == 'workflow_dispatch'
+        if: inputs.operation != 'rollback' && (steps.published.outputs.cache-hit != 'true' || github.event_name == 'workflow_dispatch')
         run: |
           python3 scripts/build_handyhost.py --output "$RUNNER_TEMP/school"
           cd "$RUNNER_TEMP/school"
@@ -71,7 +79,7 @@ jobs:
           jq -Sc '.sources' manifest.json > SOURCE_REVISIONS
           (cd site && sha256sum --quiet --check ../SHA256SUMS)
           tar -czf "$RUNNER_TEMP/site.tar.gz" site manifest.json SHA256SUMS SOURCE_REVISIONS
-      - name: Upload and atomically activate release
+      - name: Publish or restore a release
         if: steps.published.outputs.cache-hit != 'true' || github.event_name == 'workflow_dispatch'
         env:
           SSH_KEY: ${{ secrets.HANDYHOST_SSH_KEY }}
@@ -79,6 +87,7 @@ jobs:
           SERVER: ${{ vars.HANDYHOST_SERVER }}
           SSH_USER: ${{ vars.HANDYHOST_USER }}
           SSH_PORT: ${{ vars.HANDYHOST_PORT || '22' }}
+          OPERATION: ${{ inputs.operation || 'publish' }}
           RELEASE_ROOT: ${{ vars.HANDYHOST_RELEASE_ROOT }}
         run: |
           set -euo pipefail
@@ -90,15 +99,19 @@ jobs:
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
           options=(-i ~/.ssh/deploy -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes)
           target="$SSH_USER@$SERVER"
+          if [[ $OPERATION == rollback ]]; then
+            ssh "${options[@]}" -p "$SSH_PORT" "$target" "bash -s -- '$RELEASE_ROOT' rollback" < scripts/activate_release.sh
+            exit 0
+          fi
           release="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           ssh "${options[@]}" -p "$SSH_PORT" "$target" "mkdir -p '$RELEASE_ROOT/incoming'"
           scp "${options[@]}" -P "$SSH_PORT" "$RUNNER_TEMP/site.tar.gz" "$target:$RELEASE_ROOT/incoming/$release.tar.gz"
           ssh "${options[@]}" -p "$SSH_PORT" "$target" "bash -s -- '$RELEASE_ROOT' '$release'" < scripts/activate_release.sh
       - name: Mark successfully published revisions
-        if: steps.published.outputs.cache-hit != 'true'
+        if: inputs.operation != 'rollback' && steps.published.outputs.cache-hit != 'true'
         run: touch .published-handyhost
       - uses: actions/cache/save@v4
-        if: steps.published.outputs.cache-hit != 'true'
+        if: inputs.operation != 'rollback' && steps.published.outputs.cache-hit != 'true'
         with:
           path: .published-handyhost
           key: ${{ steps.versions.outputs.key }}
