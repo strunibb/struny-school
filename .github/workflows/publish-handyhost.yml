@@ -1,7 +1,7 @@
 name: Publish school to HandyHost
 on:
   push:
-    branches: [main]
+    branches: [main, handyhost-preparation]
   repository_dispatch:
     types: [school-resource-updated]
   workflow_dispatch:
@@ -23,7 +23,9 @@ concurrency:
 
 jobs:
   publish:
-    if: github.ref == 'refs/heads/main' && vars.HANDYHOST_PUBLISH_ENABLED == 'true'
+    if: >
+      (github.ref == 'refs/heads/main' && vars.HANDYHOST_PUBLISH_ENABLED == 'true') ||
+      (github.ref == 'refs/heads/handyhost-preparation' && vars.HANDYHOST_STAGE_ENABLED == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: handyhost
@@ -94,6 +96,9 @@ jobs:
           [[ $SERVER =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]*$ && $SSH_USER =~ ^[a-zA-Z0-9_][a-zA-Z0-9_-]*$ ]]
           [[ $SSH_PORT =~ ^[0-9]+$ && $RELEASE_ROOT =~ ^/([a-zA-Z0-9_-]+/)*[a-zA-Z0-9_-]+$ ]]
           [[ -n $SSH_KEY && -n $KNOWN_HOSTS ]]
+          if [[ $GITHUB_REF == refs/heads/handyhost-preparation ]]; then
+            [[ $RELEASE_ROOT == /var/www/u222729/data/strunib-releases ]]
+          fi
           umask 077
           mkdir -p ~/.ssh
           printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy
