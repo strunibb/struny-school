@@ -110,10 +110,36 @@ jobs:
             ssh "${options[@]}" -p "$SSH_PORT" "$target" "bash -s -- '$RELEASE_ROOT' rollback" < scripts/activate_release.sh
             exit 0
           fi
+          if [[ $GITHUB_REF == refs/heads/main ]]; then
+            live_before=$(ssh "${options[@]}" -p "$SSH_PORT" "$target" "
+              test \"\$(readlink /var/www/u222729/data/www/strunib.ru)\" = '$RELEASE_ROOT/current' &&
+              readlink '$RELEASE_ROOT/current'
+            ")
+          fi
           release="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           ssh "${options[@]}" -p "$SSH_PORT" "$target" "mkdir -p '$RELEASE_ROOT/incoming'"
           scp "${options[@]}" -P "$SSH_PORT" "$RUNNER_TEMP/site.tar.gz" "$target:$RELEASE_ROOT/incoming/$release.tar.gz"
           ssh "${options[@]}" -p "$SSH_PORT" "$target" "bash -s -- '$RELEASE_ROOT' '$release' '/var/www/u222729/data/www/strunib.ru'" < scripts/activate_release.sh
+          if [[ $GITHUB_REF == refs/heads/main ]]; then
+            live_after=$(ssh "${options[@]}" -p "$SSH_PORT" "$target" "readlink '$RELEASE_ROOT/current'")
+            verify_public() {
+              local route file expected actual
+              for route in / /struny-songs/ /boi/; do
+                file="$RUNNER_TEMP/school/site${route}index.html"
+                expected=$(sha256sum "$file" | cut -d ' ' -f1) || return 1
+                actual=$(curl -fsS --max-time 12 "https://strunib.ru${route}?release-check=$release" | sha256sum | cut -d ' ' -f1) || return 1
+                [[ $actual == "$expected" ]] || return 1
+                printf 'Public release verified: %s\n' "$route"
+              done
+            }
+            if ! verify_public; then
+              if [[ $live_before != "$live_after" ]]; then
+                ssh "${options[@]}" -p "$SSH_PORT" "$target" "bash -s -- '$RELEASE_ROOT' rollback" < scripts/activate_release.sh
+              fi
+              echo 'Public release verification failed' >&2
+              exit 1
+            fi
+          fi
           if [[ $GITHUB_REF == refs/heads/handyhost-preparation ]]; then
             ssh "${options[@]}" -p "$SSH_PORT" "$target" "bash -s -- '$RELEASE_ROOT' '$GITHUB_SHA'" <<'VERIFY'
           set -euo pipefail
