@@ -1683,6 +1683,33 @@ legend {
   margin-top: 13px;
   text-align: center;
 }
+.messenger-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: 10px;
+}
+.max-draft {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+}
+.max-draft textarea {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--ink);
+  background: white;
+  font: inherit;
+}
+.max-draft .form-note {
+  margin: 0;
+}
+.max-draft-status {
+  font-size: 13px;
+}
 .dialog-bottom {
   display: flex;
   align-items: center;
