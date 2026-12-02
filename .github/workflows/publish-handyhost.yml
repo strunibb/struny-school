@@ -93,11 +93,12 @@ jobs:
           set -euo pipefail
           [[ $SERVER =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]*$ && $SSH_USER =~ ^[a-zA-Z0-9_][a-zA-Z0-9_-]*$ ]]
           [[ $SSH_PORT =~ ^[0-9]+$ && $RELEASE_ROOT =~ ^/([a-zA-Z0-9_-]+/)*[a-zA-Z0-9_-]+$ ]]
+          [[ -n $SSH_KEY && -n $KNOWN_HOSTS ]]
           umask 077
           mkdir -p ~/.ssh
           printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
-          options=(-i ~/.ssh/deploy -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes)
+          options=(-i ~/.ssh/deploy -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=15)
           target="$SSH_USER@$SERVER"
           if [[ $OPERATION == rollback ]]; then
             ssh "${options[@]}" -p "$SSH_PORT" "$target" "bash -s -- '$RELEASE_ROOT' rollback" < scripts/activate_release.sh
