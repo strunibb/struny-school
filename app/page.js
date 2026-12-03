@@ -10,6 +10,8 @@ const booking = "https://n1313298.yclients.ru";
 const reviews = "https://profi.ru/profile/OsadchukNA2/";
 const resourceOrigin = process.env.NEXT_PUBLIC_RESOURCE_ORIGIN || "https://strunibb.github.io";
 const catalog = resourceOrigin + "/struny-songs/";
+const individualFormat = "Индивидуальные онлайн-уроки";
+const individualSelection = "Индивидуально — 4 × 40 минут, 3 990 ₽";
 const hybridSelection = "Гитара «2+2» — 2 990 ₽ за четыре недели";
 const contactGoals = new Map([
   ["Курс «Базовый минимум»", "course_tg_open"],
@@ -277,6 +279,7 @@ function BookingDialog({
   instrument,
   initialLevel,
   guitarOnly = false,
+  pianoOnly = false,
   goal,
   campaignLine,
   onClose,
@@ -315,7 +318,7 @@ function BookingDialog({
             <legend>На чём хотите играть?</legend>
             <div className="option-grid">
               {instruments
-                .filter((item) => !guitarOnly || item.name === "Гитара")
+                .filter((item) => guitarOnly ? item.id === "guitar" : !pianoOnly || item.id === "piano")
                 .map((item) => (
                   <button
                     key={item.name}
@@ -454,6 +457,8 @@ export default function Home() {
   const [campaignLine, setCampaignLine] = useState(null);
   const menuRef = useRef(null);
   const menuButton = useRef(null);
+  const pianoOnly = instruments[instrument].id === "piano";
+  const selectedLeadFormat = pianoOnly ? individualFormat : leadFormat;
 
   useEffect(() => {
     const readLocation = () => {
@@ -490,10 +495,11 @@ export default function Home() {
     setDetailView(null);
     setModal({
       type: "booking",
-      selection,
+      selection: pianoOnly ? individualSelection : selection,
+      pianoOnly,
       instrument: guitarOnly ? "Гитара" : instruments[instrument].name,
       guitarOnly,
-      goal,
+      goal: pianoOnly ? contactGoals.get(individualFormat) : goal,
       initialLevel: selectedLevel,
     });
   };
@@ -536,13 +542,14 @@ export default function Home() {
     const message = [
       "Здравствуйте, Никита! Хочу узнать об обучении в «Струнах будущего».",
       "Меня зовут " + leadName.trim() + ".",
-      "Интересует: " + leadFormat + ".",
+      "Интересует: " + selectedLeadFormat + ".",
+      pianoOnly ? "Инструмент: Фортепиано." : null,
       leadContact.trim() ? "Связаться со мной: " + leadContact.trim() + "." : null,
       leadGoal.trim() ? "Хочу научиться: " + leadGoal.trim() : null,
       campaignLine,
     ].filter(Boolean).join("\n");
     const url = telegram + "?text=" + encodeURIComponent(message);
-    reachMetrikaGoal(contactGoals.get(leadFormat), () => window.location.assign(url));
+    reachMetrikaGoal(contactGoals.get(selectedLeadFormat), () => window.location.assign(url));
   };
 
   return (
@@ -608,7 +615,7 @@ export default function Home() {
         <section className="section rev-learning" id="learning">
           <div className="wrap">
             <div className="section-title rev-learning-title"><div><span className="rev-kicker">02 / ФОРМАТЫ</span><h2>Как можно <span>учиться</span></h2></div></div>
-            <article className="rev-offer rev-offer-course" id="course">
+            {!pianoOnly && <article className="rev-offer rev-offer-course" id="course">
               <div className="rev-offer-visual rev-course-visual">
                 <img className="rev-offer-main-img" src="./material-rhythm.webp" loading="lazy" alt="Никита показывает ритмический рисунок на гитаре" width="960" height="540" />
                 <img className="rev-offer-inset-img" src="./material-trainer.webp" loading="lazy" alt="Никита объясняет бой с помощью тренажёра" width="960" height="540" />
@@ -647,19 +654,19 @@ export default function Home() {
               </div>
 
 
-            </article>
+            </article>}
             <article className="rev-offer rev-offer-personal" id="individual">
               <div className="rev-offer-copy">
-                <h3>Индивидуальные онлайн-уроки</h3>
+                <h3>{individualFormat}</h3>
                 <p>На личных уроках мы разбираем все «подвохи», учимся тому, что вам действительно нравится, и пропускаем лишнюю теорию.</p>
                 <div className="rev-price-line"><strong>3 990 ₽</strong><span>/ 4 занятия</span></div>
-                <div className="rev-primary-actions"><button className="button lime" onClick={() => openBooking("Индивидуально — 4 × 40 минут, 3 990 ₽", false, "lessons_tg_open")}>Записаться на уроки <Icon name="arrow" /></button><button className="button outline rev-details-button" type="button" aria-haspopup="dialog" aria-controls="personal-details" onClick={() => setDetailView("personal")}>Подробнее <span className="details-switch" aria-hidden="true" /></button></div>
+                <div className="rev-primary-actions"><button className="button lime" onClick={() => openBooking(individualSelection, false, "lessons_tg_open")}>Записаться на уроки <Icon name="arrow" /></button><button className="button outline rev-details-button" type="button" aria-haspopup="dialog" aria-controls="personal-details" onClick={() => setDetailView("personal")}>Подробнее <span className="details-switch" aria-hidden="true" /></button></div>
               </div>
               <div className="rev-offer-visual rev-personal-visual">
                 <img className="rev-offer-main-img" src="./personal-lesson.webp" loading="lazy" alt="Никита объясняет материал ученику на онлайн-уроке" width="1000" height="667" />
                 <SectionIcon name="lesson" className="rev-offer-icon" />
               </div>
-              <div className="rev-learning-examples rev-personal-example">
+              {!pianoOnly && <div className="rev-learning-examples rev-personal-example">
                 <div className="rev-example-copy">
                   <h4>Материалы для самостоятельной практики</h4>
                   <p>Пример видеоразбора и PDF с аккордами песни «Поезда».</p>
@@ -669,12 +676,10 @@ export default function Home() {
                     <img src="./personal-telegram-materials.webp" alt="Пример материалов в Telegram: видеоразбор и PDF песни «Поезда»" width="994" height="1292" loading="lazy" decoding="async" />
                   </a>
                 </figure>
-              </div>
-
-
+              </div>}
 
             </article>
-            <article className="rev-offer rev-offer-personal" id="hybrid">
+            {!pianoOnly && <article className="rev-offer rev-offer-personal" id="hybrid">
               <div className="rev-offer-copy">
                 <h3>Гитара «2+2»</h3>
                 <p>Два индивидуальных онлайн-урока по 40 минут и две недели самостоятельной практики по видеозаданиям. На каждой самостоятельной неделе Никита проверит одну запись.</p>
@@ -689,8 +694,8 @@ export default function Home() {
               <div className="rev-offer-visual">
                 <img className="rev-offer-main-img" src="./material-trainer.webp" loading="lazy" alt="Никита показывает упражнение с тренажёром ритма" width="960" height="540" />
               </div>
-            </article>
-            <article className="rev-offer rev-offer-catalog" id="catalog">
+            </article>}
+            {!pianoOnly && <article className="rev-offer rev-offer-catalog" id="catalog">
               <div className="rev-offer-visual rev-catalog-visual">
                 <img className="rev-offer-main-img" src="./catalog-preview.png" loading="lazy" alt="Пример каталога песен с обложками исполнителей и ценами PDF-разборов" width="1363" height="1152" />
                 <SectionIcon name="catalog" className="rev-offer-icon" />
@@ -703,7 +708,7 @@ export default function Home() {
               </div>
 
 
-            </article>
+            </article>}
           </div>
         </section>
 
@@ -747,7 +752,18 @@ export default function Home() {
               <form onSubmit={submitLead}>
                 <label>Ваше имя<input value={leadName} onChange={(e) => setLeadName(e.target.value)} required maxLength="80" autoComplete="given-name" placeholder="Как к вам обращаться" /></label>
                 <label>Как с вами связаться<input value={leadContact} onChange={(e) => setLeadContact(e.target.value)} maxLength="120" placeholder="@username или телефон" autoComplete="off" /></label>
-                <label>Что интересует<select value={leadFormat} onChange={(e) => setLeadFormat(e.target.value)}><option>Курс «Базовый минимум»</option><option>Курс с проверкой заданий</option><option>Индивидуальные онлайн-уроки</option><option>Абонемент «2+2»</option><option>Разборы песен и табы</option><option>Помогите выбрать</option></select></label>
+                <label>Что интересует
+                  <select value={selectedLeadFormat} onChange={(e) => setLeadFormat(e.target.value)}>
+                    {pianoOnly ? <option>{individualFormat}</option> : <>
+                      <option>Курс «Базовый минимум»</option>
+                      <option>Курс с проверкой заданий</option>
+                      <option>{individualFormat}</option>
+                      <option>Абонемент «2+2»</option>
+                      <option>Разборы песен и табы</option>
+                      <option>Помогите выбрать</option>
+                    </>}
+                  </select>
+                </label>
                 <label>Какая музыка нравится?<textarea value={leadGoal} onChange={(e) => setLeadGoal(e.target.value)} maxLength="300" placeholder="Песня или цель занятий" rows="2" /></label>
                 <button className="button lime full" type="submit">Открыть заявку в Telegram <Icon name="arrow" /></button>
                 <p className="form-note">В Telegram откроется черновик. Отправьте его Никите, чтобы он получил заявку.</p>
@@ -795,7 +811,17 @@ export default function Home() {
           </div>
         </div>
               </div></div></Dialog>}
-      {detailView === "personal" && <Dialog title="Личные уроки и «2+2»" wide details onClose={() => setDetailView(null)}><div className="rev-details-content"><div className="rev-detail-panel rev-personal-detail" id="personal-details">
+      {detailView === "personal" && pianoOnly && (
+        <Dialog title="Индивидуальные онлайн-уроки фортепиано" onClose={() => setDetailView(null)}>
+          <div id="personal-details">
+            <p>Четыре личных занятия по 40 минут — 3 990 ₽.</p>
+            <button className="button lime" onClick={() => openBooking(individualSelection)}>
+              Записаться на уроки <Icon name="arrow" />
+            </button>
+          </div>
+        </Dialog>
+      )}
+      {detailView === "personal" && !pianoOnly && <Dialog title="Личные уроки и «2+2»" wide details onClose={() => setDetailView(null)}><div className="rev-details-content"><div className="rev-detail-panel rev-personal-detail" id="personal-details">
                 <div className="rev-detail-top"><div><span className="rev-kicker">ФОРМАТЫ И ЦЕНЫ</span><p>Выберите удобный ритм занятий. Каждый личный урок длится 40 минут.</p></div></div>
                 <div className="rev-personal-detail-grid">
                   <img src="./winter-tariffs.png" alt="Зимние тарифы: разовое занятие 1 150 ₽; четыре урока 3 990 ₽ в месяц или 7 490 ₽ за два месяца; абонемент «2+2» 2 990 ₽ в месяц; восемь уроков 7 490 ₽" loading="lazy" width="1200" height="1344" />
@@ -810,7 +836,7 @@ export default function Home() {
                 <Techniques />
               </div></div></Dialog>}
       {detailView === "catalog" && <Dialog title="Разборы песен и табы" wide details onClose={() => setDetailView(null)}><div className="rev-details-content"><div className="rev-detail-panel" id="catalog-details"><div className="rev-detail-top"><div><span className="rev-kicker">КАТАЛОГ ПЕСЕН</span><p>В каталоге есть разборы песен и табы. На странице каждой песни указан состав материалов и цена.</p></div></div><a className="button lime" href={catalog}>Перейти к песням <Icon name="arrow" /></a></div></div></Dialog>}
-      {modal?.type === "booking" && <BookingDialog selection={modal.selection} instrument={modal.instrument} initialLevel={modal.initialLevel} guitarOnly={modal.guitarOnly} goal={modal.goal} campaignLine={campaignLine} onClose={() => setModal(null)} />}
+      {modal?.type === "booking" && <BookingDialog selection={modal.selection} instrument={modal.instrument} initialLevel={modal.initialLevel} guitarOnly={modal.guitarOnly} pianoOnly={modal.pianoOnly} goal={modal.goal} campaignLine={campaignLine} onClose={() => setModal(null)} />}
       {modal?.type === "case" && <Dialog title={"Кейс " + modal.item.id} wide onClose={() => setModal(null)}><video className="case-story-player" src={modal.item.video} controls autoPlay playsInline preload="auto">Ваш браузер не поддерживает воспроизведение видео.</video></Dialog>}
     </div>
   );
