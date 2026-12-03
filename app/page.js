@@ -543,7 +543,7 @@ export default function Home() {
       "Здравствуйте, Никита! Хочу узнать об обучении в «Струнах будущего».",
       "Меня зовут " + leadName.trim() + ".",
       "Интересует: " + selectedLeadFormat + ".",
-      pianoOnly ? "Инструмент: Фортепиано." : null,
+      selectedLeadFormat === individualFormat ? "Инструмент: " + instruments[instrument].name + "." : null,
       leadContact.trim() ? "Связаться со мной: " + leadContact.trim() + "." : null,
       leadGoal.trim() ? "Хочу научиться: " + leadGoal.trim() : null,
       campaignLine,

@@ -20,6 +20,7 @@ export const metrikaInit = `
 
 const campaignLabels = new Map([
   ["guitar_lessons", "индивидуальные уроки"],
+  ["ukulele_lessons", "уроки укулеле"],
   ["guitar_course", "Базовый минимум"],
   ["guitar_2plus2", "2+2"],
 ]);
