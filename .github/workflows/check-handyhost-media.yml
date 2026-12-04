@@ -1,0 +1,114 @@
+name: Verify public HandyHost media and documents
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/check-handyhost-media.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    environment: handyhost
+    timeout-minutes: 5
+    env:
+      SSH_KEY: ${{ secrets.HANDYHOST_SSH_KEY }}
+      KNOWN_HOSTS: ${{ secrets.HANDYHOST_KNOWN_HOSTS }}
+      SERVER: ${{ vars.HANDYHOST_SERVER }}
+      SSH_USER: ${{ vars.HANDYHOST_USER }}
+      SSH_PORT: ${{ vars.HANDYHOST_PORT || '22' }}
+      RELEASE_ROOT: ${{ vars.HANDYHOST_RELEASE_ROOT }}
+    steps:
+      - name: Check shared release links and public files
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ $SERVER =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]*$ && $SSH_USER =~ ^[a-zA-Z0-9_][a-zA-Z0-9_-]*$ ]]
+          [[ $SSH_PORT =~ ^[0-9]+$ && $RELEASE_ROOT =~ ^/([a-zA-Z0-9_-]+/)*[a-zA-Z0-9_-]+$ ]]
+          [[ -n $SSH_KEY && -n $KNOWN_HOSTS ]]
+          umask 077
+          work=$(mktemp -d "$RUNNER_TEMP/handyhost-media.XXXXXXXX")
+          trap 'rm -rf -- "$work"' EXIT
+          printf '%s\n' "$SSH_KEY" > "$work/deploy"
+          printf '%s\n' "$KNOWN_HOSTS" > "$work/known_hosts"
+          ssh -T -p "$SSH_PORT" -i "$work/deploy" -o BatchMode=yes -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$work/known_hosts" -o ConnectTimeout=15 \
+            "$SSH_USER@$SERVER" "bash -s -- '$RELEASE_ROOT'" > "$work/files" <<'REMOTE'
+          set -euo pipefail
+          cd "$1"
+          root=$(pwd -P)
+          for directory in shared shared/media shared/media/cases shared/legal; do
+            [[ -d $directory && ! -L $directory ]] || { echo "Missing shared directory: $directory" >&2; exit 1; }
+          done
+          for release in current previous; do
+            if [[ ! -e $release && ! -L $release && $release == previous ]]; then
+              echo 'No previous release is available to check.' >&2
+              continue
+            fi
+            for directory in media legal; do
+              link="$release/$directory"
+              [[ -L $link && $(readlink -f "$link") == "$root/shared/$directory" ]] || {
+                echo "Unexpected shared link: $link" >&2; exit 1;
+              }
+            done
+            for video in student-{01,02,03,04,05}.mp4; do
+              link="$release/cases/$video"
+              [[ -L $link && $(readlink -f "$link") == "$root/shared/media/cases/$video" ]] || {
+                echo "Unexpected case-video link: $link" >&2; exit 1;
+              }
+            done
+          done
+          for route in cases/student-{01,02,03,04,05}.mp4 legal/{offer,privacy,consent}.html; do
+            case "$route" in
+              cases/*) file="shared/media/$route" ;;
+              *) file="shared/$route" ;;
+            esac
+            if [[ ! -e $file && ! -L $file ]]; then
+              printf 'missing %s - -\n' "$route"
+              continue
+            fi
+            [[ -s $file && -f $file && ! -L $file ]] || { echo "Unexpected public file: $route" >&2; exit 1; }
+            case "$route" in
+              *.mp4)
+                size=$(stat -c '%s' "$file")
+                if (( size > 1024 )); then size=1024; fi
+                checksum=$(head -c "$size" "$file" | sha256sum)
+                printf 'video %s %s %s\n' "$route" "$((size - 1))" "${checksum%% *}"
+                ;;
+              *)
+                checksum=$(sha256sum "$file")
+                printf 'document %s - %s\n' "$route" "${checksum%% *}"
+                ;;
+            esac
+          done
+          REMOTE
+
+          verified=0
+          missing=0
+          while read -r kind route range_end expected; do
+            if [[ $kind == missing ]]; then
+              printf 'File absent, HTTPS check skipped: /%s\n' "$route"
+              ((++missing))
+              continue
+            fi
+            options=()
+            if [[ $kind == video ]]; then
+              options=(--range "0-$range_end" --max-filesize 1024)
+              expected_response='206 video/mp4'
+            else
+              options=(--max-filesize 1048576)
+              expected_response='200 text/html'
+            fi
+            response=$(curl -fsS --connect-timeout 5 --max-time 20 "${options[@]}" \
+              --output "$work/response" --write-out '%{http_code} %{content_type}' "https://strunib.ru/$route")
+            [[ ${response%%;*} == "$expected_response" ]] || { echo "Unexpected HTTP status or type: /$route" >&2; exit 1; }
+            actual=$(sha256sum "$work/response")
+            [[ ${actual%% *} == "$expected" ]] || { echo "Public content differs from shared file: /$route" >&2; exit 1; }
+            printf 'Public file verified: /%s\n' "$route"
+            ((++verified))
+          done < "$work/files"
+          (( verified + missing == 8 ))
+          printf 'Verified public files: %s. Absent files: %s.\n' "$verified" "$missing"
