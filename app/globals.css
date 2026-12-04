@@ -1683,6 +1683,36 @@ legend {
   margin-top: 13px;
   text-align: center;
 }
+.messenger-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.messenger-actions > :first-child {
+  flex: 1 1 auto;
+}
+.messenger-draft {
+  display: grid;
+  gap: 8px;
+}
+.messenger-draft > label {
+  display: grid;
+  gap: 7px;
+  font-size: 12px;
+}
+.messenger-draft textarea {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--ink);
+  background: white;
+  font: inherit;
+  resize: vertical;
+}
+.messenger-draft .form-note {
+  margin: 0;
+}
 .dialog-bottom {
   display: flex;
   align-items: center;
