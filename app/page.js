@@ -237,8 +237,15 @@ function OutLink({ href, children, className = "", onClick }) {
   );
 }
 function MaxDraft({ message }) {
+  const draft = useRef(null);
   const field = useRef(null);
   const [copyStatus, setCopyStatus] = useState("");
+
+  useEffect(() => {
+    const region = draft.current;
+    region?.focus({ preventScroll: true });
+    region?.scrollIntoView({ block: "end", behavior: "instant" });
+  }, []);
 
   async function copyDraft() {
     try {
@@ -252,7 +259,7 @@ function MaxDraft({ message }) {
   }
 
   return (
-    <div className="messenger-draft">
+    <section className="messenger-draft" ref={draft} tabIndex={-1} aria-label="Черновик заявки для MAX">
       <label>
         Текст заявки для MAX
         <textarea readOnly ref={field} value={message} rows={4} />
@@ -261,12 +268,12 @@ function MaxDraft({ message }) {
         <button className="button outline" type="button" onClick={copyDraft}>
           Скопировать
         </button>
-        <OutLink className="button lime" href={maxChat}>
+        <OutLink className="button lime" href={maxChat} onClick={() => reachMetrikaGoal("lead_max_open")}>
           Открыть чат в MAX <Icon name="external" />
         </OutLink>
       </div>
       <p className="form-note" role="status">{copyStatus}</p>
-    </div>
+    </section>
   );
 }
 function Dialog({ title, onClose, children, wide = false, details = false }) {
