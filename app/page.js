@@ -75,6 +75,7 @@ const courseSongs = [
 ];
 const coursePlans = [
   {
+    key: "basic",
     title: "Самостоятельно",
     price: "5 990",
     goal: "course_tg_open",
@@ -88,6 +89,7 @@ const coursePlans = [
     note: "Проходите уроки в удобном темпе.",
   },
   {
+    key: "review",
     title: "С проверкой",
     price: "9 990",
     goal: "course_plus_tg_open",
@@ -316,6 +318,21 @@ function Dialog({ title, onClose, children, wide = false, details = false }) {
     </dialog>
   );
 }
+function CourseMessengerDialog({ plan, onClose }) {
+  const params = new URLSearchParams(window.location.search);
+  const fromDirect = params.get("utm_campaign") === "guitar_course" && Boolean(getDirectCampaignLine(params));
+  const start = "bm_" + plan.key + (fromDirect ? "_direct" : "");
+  return (
+    <Dialog title={plan.title + " · " + plan.price + " ₽"} onClose={onClose}>
+      <p className="dialog-subtitle">Выберите мессенджер. В боте откроется ваш тариф. Чтобы отправить заявку, нажмите «Передать заявку».</p>
+      <div className="messenger-actions">
+        <OutLink className="button lime" href={"https://t.me/urokistruni_bot?start=" + start} onClick={() => reachMetrikaGoal(plan.goal)}>Открыть в Telegram <Icon name="external" /></OutLink>
+        <OutLink className="button outline" href={"https://max.ru/se13570318_1_bot?start=" + start} onClick={() => reachMetrikaGoal("lead_max_open")}>Открыть в MAX <Icon name="external" /></OutLink>
+      </div>
+    </Dialog>
+  );
+}
+
 function BookingDialog({
   selection,
   instrument,
@@ -694,7 +711,7 @@ export default function Home() {
                 {coursePlans.map((plan, i) => <div className="rev-mini-price" key={plan.title}>
                   <div><span>{plan.title}</span><strong>{plan.price} ₽</strong></div>
                   <p>{i === 0 ? "Полный курс · доступ на год" : "Полный курс · год доступа · 6 месяцев проверки ДЗ"}</p>
-                  <div className="rev-price-actions"><button onClick={() => openBooking(plan.selection, true, plan.goal)}>Выбрать <Icon name="arrow" /></button></div>
+                  <div className="rev-price-actions"><button onClick={() => setModal({ type: "courseMessenger", plan })}>Выбрать <Icon name="arrow" /></button></div>
                 </div>)}
                 <div className="rev-course-details-action"><button className="button outline rev-details-button" type="button" aria-haspopup="dialog" aria-controls="course-details" onClick={() => setDetailView("course")}>Подробнее <span className="details-switch" aria-hidden="true" /></button></div>
                 <OutLink className="rev-sample" href={lessonRequest} onClick={() => reachMetrikaGoal("course_sample_open")}>Посмотреть пример урока <Icon name="external" /></OutLink>
@@ -903,6 +920,7 @@ export default function Home() {
                 <Techniques />
               </div></div></Dialog>}
       {detailView === "catalog" && <Dialog title="Разборы песен и табы" wide details onClose={() => setDetailView(null)}><div className="rev-details-content"><div className="rev-detail-panel" id="catalog-details"><div className="rev-detail-top"><div><span className="rev-kicker">КАТАЛОГ ПЕСЕН</span><p>В каталоге есть разборы песен и табы. На странице каждой песни указан состав материалов и цена.</p></div></div><a className="button lime" href={catalog}>Перейти к песням <Icon name="arrow" /></a></div></div></Dialog>}
+      {modal?.type === "courseMessenger" && <CourseMessengerDialog plan={modal.plan} onClose={() => setModal(null)} />}
       {modal?.type === "booking" && <BookingDialog selection={modal.selection} instrument={modal.instrument} initialLevel={modal.initialLevel} guitarOnly={modal.guitarOnly} pianoOnly={modal.pianoOnly} goal={modal.goal} campaignLine={campaignLine} onClose={() => setModal(null)} />}
       {modal?.type === "case" && <Dialog title={"Кейс " + modal.item.id} wide onClose={() => setModal(null)}><video className="case-story-player" src={modal.item.video} controls autoPlay playsInline preload="auto">Ваш браузер не поддерживает воспроизведение видео.</video></Dialog>}
     </div>
