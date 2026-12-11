@@ -16,8 +16,6 @@ const individualFormat = "Индивидуальные онлайн-уроки";
 const individualSelection = "Индивидуально — 4 × 40 минут, 3 990 ₽";
 const hybridSelection = "Гитара «2+2» — 2 990 ₽ за четыре недели";
 const contactGoals = new Map([
-  ["Курс «Базовый минимум»", "course_tg_open"],
-  ["Курс с проверкой заданий", "course_plus_tg_open"],
   ["Индивидуальные онлайн-уроки", "lessons_tg_open"],
   ["Абонемент «2+2»", "hybrid_tg_open"],
 ]);
@@ -534,6 +532,7 @@ export default function Home() {
   const [leadName, setLeadName] = useState("");
   const [leadContact, setLeadContact] = useState("");
   const [leadFormat, setLeadFormat] = useState("Курс «Базовый минимум»");
+  const [leadTariff, setLeadTariff] = useState(coursePlans[0].key);
   const [leadGoal, setLeadGoal] = useState("");
   const [leadMaxDraft, setLeadMaxDraft] = useState("");
   const [campaignLine, setCampaignLine] = useState(null);
@@ -543,8 +542,8 @@ export default function Home() {
   const pianoOnly = instruments[instrument].id === "piano";
   const selectedLeadFormat = pianoOnly ? individualFormat : leadFormat;
   const leadCoursePlan = selectedLeadFormat === "Курс «Базовый минимум»"
-    ? coursePlans[0]
-    : selectedLeadFormat === "Курс с проверкой заданий" ? coursePlans[1] : null;
+    ? coursePlans.find((plan) => plan.key === leadTariff)
+    : null;
 
   useEffect(() => {
     const readLocation = () => {
@@ -876,15 +875,19 @@ export default function Home() {
                   <select value={selectedLeadFormat} onChange={(e) => setLeadFormat(e.target.value)}>
                     {pianoOnly ? <option>{individualFormat}</option> : <>
                       <option>Курс «Базовый минимум»</option>
-                      <option>Курс с проверкой заданий</option>
                       <option>{individualFormat}</option>
                       <option>Абонемент «2+2»</option>
-                      <option>Разборы песен и табы</option>
-                      <option>Помогите выбрать</option>
                     </>}
                   </select>
                 </label>
-                {leadCoursePlan ? <CourseMessengerActions plan={leadCoursePlan} fromDirect={fromDirectCourse} /> : <>
+                {leadCoursePlan ? <>
+                  <label>Тариф
+                    <select value={leadTariff} onChange={(e) => setLeadTariff(e.target.value)}>
+                      {coursePlans.map((plan) => <option key={plan.key} value={plan.key}>{plan.title} · {plan.price} ₽</option>)}
+                    </select>
+                  </label>
+                  <CourseMessengerActions plan={leadCoursePlan} fromDirect={fromDirectCourse} />
+                </> : <>
                 <label>Ваше имя<input value={leadName} onChange={(e) => setLeadName(e.target.value)} required pattern={".*\\S.*"} maxLength="80" autoComplete="given-name" placeholder="Как к вам обращаться" /></label>
                 <label>Как с вами связаться<input value={leadContact} onChange={(e) => setLeadContact(e.target.value)} maxLength="120" placeholder="@username или телефон" autoComplete="off" /></label>
                 <label>Какая музыка нравится?<textarea value={leadGoal} onChange={(e) => setLeadGoal(e.target.value)} maxLength="300" placeholder="Песня или цель занятий" rows="2" /></label>

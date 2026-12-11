@@ -1,6 +1,6 @@
 /* 2026 landing page: full-bleed story and product-led layout. */
 .revamped { --ink:#132e4d; --muted:#536a83; --purple:#567ca9; --purple-dark:#315d89; --line:#d6e4ee; }
-.revamped .wrap { width:calc(100% - clamp(32px, 5vw, 112px)); }
+.revamped .wrap { width:min(1540px, calc(100% - clamp(40px, 5vw, 96px))); }
 .revamped main { overflow:clip; }
 .revamped .section { padding:clamp(76px,8vw,126px) 0; }
 .revamped .section-title h2 { font-size:clamp(38px,4.4vw,72px); }
