@@ -846,23 +846,6 @@ button.case-story-play:hover { background: #ed461e; transform: translate(-50%, -
   --cta-bottom: #d3b6ef;
   --cta-shadow: #a38abb;
 }
-.revamped .rev-mini-price-choice::after,
-.revamped #individual .rev-primary-actions .button.lime::after,
-.revamped #hybrid .rev-primary-actions .button.lime::after,
-.revamped #personal-details .button.lime::after {
-  content: "→" / "";
-  flex: none;
-  display: inline-grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: #ffffff9e;
-  color: #132e4d;
-  font-size: 19px;
-  line-height: 1;
-  transition: transform .18s ease;
-}
 @media (hover: hover) and (pointer: fine) {
   .revamped .rev-mini-price:hover {
     transform: translateY(-2px);
@@ -875,12 +858,6 @@ button.case-story-play:hover { background: #ed461e; transform: translate(-50%, -
     filter: brightness(1.035);
     transform: translateY(-2px);
     box-shadow: inset 0 1px 1px #fffd, 0 5px 0 var(--cta-shadow), 0 10px 20px #132e4d26;
-  }
-  .revamped .rev-mini-price:hover .rev-mini-price-choice::after,
-  .revamped #individual .rev-primary-actions .button.lime:hover::after,
-  .revamped #hybrid .rev-primary-actions .button.lime:hover::after,
-  .revamped #personal-details .button.lime:hover::after {
-    transform: translateX(2px);
   }
 }
 .revamped .rev-mini-price:active .rev-mini-price-choice,
@@ -909,11 +886,7 @@ button.case-story-play:hover { background: #ed461e; transform: translate(-50%, -
   .revamped .rev-mini-price-choice,
   .revamped #individual .rev-primary-actions .button.lime,
   .revamped #hybrid .rev-primary-actions .button.lime,
-  .revamped #personal-details .button.lime,
-  .revamped .rev-mini-price-choice::after,
-  .revamped #individual .rev-primary-actions .button.lime::after,
-  .revamped #hybrid .rev-primary-actions .button.lime::after,
-  .revamped #personal-details .button.lime::after {
+  .revamped #personal-details .button.lime {
     transition: none;
     transform: none !important;
   }
