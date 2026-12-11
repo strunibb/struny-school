@@ -25,7 +25,6 @@
 .rev-hero-actions { display:flex; align-items:center; gap:26px; flex-wrap:wrap; margin-top:42px; }
 .rev-hero .button.lime { min-height:68px; padding:18px 30px; font-size:17px; background:#f2d698; border-color:#ffe8b4; box-shadow:0 14px 30px #5269812a; }
 .rev-text-link,.rev-inline { display:inline-flex; align-items:center; gap:12px; color:#224462; font-weight:800; text-decoration:underline; text-underline-offset:7px; text-decoration-thickness:1px; }
-.rev-hero-bottom { display:block; margin-top:clamp(50px,8vh,110px); max-width:570px; font-size:11px; letter-spacing:.12em; font-weight:800; color:#486785; }
 .rev-why { background:radial-gradient(circle at 85% 10%,#315477 0,transparent 32%),linear-gradient(145deg,#122c4b,#193f64); color:#fff; }
 .rev-why-grid { display:grid; grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr); gap:clamp(40px,6vw,100px); align-items:center; }
 .rev-why .rev-kicker { color:#e6c98d; }
@@ -76,8 +75,7 @@
 .rev-mini-price-heading > span { font-size:18px; font-weight:800; }
 .rev-mini-price strong { font-size:clamp(25px,2.2vw,37px); letter-spacing:-.04em; white-space:nowrap; }
 .rev-mini-price-description { margin:9px 0 18px; }
-.rev-mini-price-choice { display:inline-flex; align-items:center; gap:10px; align-self:flex-start; margin-top:auto; color:#315d89; font-weight:800; }
-.rev-mini-price-choice svg { width:18px; }
+.rev-mini-price-choice { align-self:flex-start; margin-top:auto; color:#315d89; font-weight:800; }
 .rev-mini-price:hover { border-color:#6689c5; }
 .rev-mini-price:focus-visible { outline:3px solid #6689c5; outline-offset:3px; }
 [data-card-clickable] { cursor:pointer; }
@@ -152,7 +150,6 @@
   .rev-hero-content { padding-top:145px; }
   .rev-hero-photo { inset:35% 0 0 15%; -webkit-mask-image:linear-gradient(180deg,transparent,#000 18%); mask-image:linear-gradient(180deg,transparent,#000 18%); }
   .rev-hero h1 { font-size:clamp(50px,8vw,78px); }
-  .rev-hero-bottom { margin-top:30px; }
   .rev-why-grid,.rev-reviews-grid,.rev-contact-grid { grid-template-columns:1fr; gap:38px; }
   .rev-video-slot { aspect-ratio:1.6; }
   .rev-learning-title { align-items:start!important; }
@@ -176,7 +173,6 @@
   .rev-hero-actions { margin-top:24px; gap:14px; }
   .rev-hero .button.lime { min-height:52px; font-size:14px; padding:12px 17px; }
   .rev-text-link { font-size:12px; }
-  .rev-hero-bottom { font-size:9px; max-width:300px; }
   .rev-hero-photo { inset:40% -35% 0 0; -webkit-mask-image:linear-gradient(180deg,transparent,#000 15%); mask-image:linear-gradient(180deg,transparent,#000 15%); }
   .rev-hero-photo img { object-position:50% 15%; }
   .rev-why h2 { font-size:43px; }
@@ -729,4 +725,22 @@ button.case-story-play:hover { background: #ed461e; transform: translate(-50%, -
   .rev-example-gallery,.rev-personal-example { grid-template-columns:minmax(0,1fr); gap:18px; }
   .rev-learning-examples h4 { font-size:24px; }
   .rev-personal-example figure { width:min(100%,320px); }
+}
+
+.course-messenger-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 20px;
+}
+.course-messenger-actions .button {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  justify-content: center;
+  padding: 10px 6px;
+  font-size: clamp(13px, 3.8vw, 16px);
+  line-height: 1.25;
+  white-space: normal;
+  text-align: center;
 }
