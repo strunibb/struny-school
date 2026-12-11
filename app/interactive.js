@@ -209,12 +209,7 @@ export function DirectionCard({ item, index, selected, onSelect }) {
         )}
       </span>
       <InstrumentArt kind={index} />
-      <span className="direction-action">
-        <span className="direction-action-label">
-          {selected ? "Выбрано" : "Подробнее"}
-        </span>
-        <span className="details-switch" aria-hidden="true" />
-      </span>
+      {selected && <span className="direction-action"><span className="direction-action-label">Выбрано</span></span>}
     </button>
   );
 }

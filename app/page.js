@@ -21,12 +21,6 @@ const contactGoals = new Map([
   ["Индивидуальные онлайн-уроки", "lessons_tg_open"],
   ["Абонемент «2+2»", "hybrid_tg_open"],
 ]);
-const lessonRequest =
-  telegram +
-  "?text=" +
-  encodeURIComponent(
-    "Никита, здравствуйте! Пришлите, пожалуйста, пример урока курса «Базовый минимум».",
-  );
 const instruments = [
   {
     id: "guitar",
@@ -54,23 +48,23 @@ const instruments = [
   },
 ];
 const courseSongs = [
-  { artist: "Кино", title: "Пачка сигарет", cover: "zvezda", release: "Звезда по имени Солнце" },
-  { artist: "Кино", title: "Звезда по имени Солнце", cover: "zvezda", release: "Звезда по имени Солнце" },
-  { artist: "Кино", title: "Закрой за мной дверь", cover: "noch", release: "Ночь" },
-  { artist: "Кино", title: "Когда твоя девушка больна", cover: "chernyy", release: "Чёрный альбом" },
-  { artist: "Кино", title: "Кукушка", cover: "chernyy", release: "Чёрный альбом" },
-  { artist: "Кино", title: "Группа крови", cover: "gruppa", release: "Группа крови" },
   { artist: "Dabro", title: "Юность", cover: "yunost", release: "Юность" },
+  { artist: "Кино", title: "Пачка сигарет", cover: "zvezda", release: "Звезда по имени Солнце" },
   { artist: "Агата Кристи", title: "Как на войне", cover: "pozornaya", release: "Позорная звезда" },
   { artist: "Король и Шут", title: "Кукла колдуна", cover: "akusticheskiy", release: "Акустический альбом" },
+  { artist: "Кино", title: "Звезда по имени Солнце", cover: "zvezda", release: "Звезда по имени Солнце" },
   { artist: "Звери", title: "Районы-кварталы", cover: "rayony", release: "Районы-кварталы" },
   { artist: "А-Мега", title: "Лететь", cover: "vverh", release: "Вверх, Ч. 1" },
+  { artist: "Кино", title: "Закрой за мной дверь", cover: "noch", release: "Ночь" },
   { artist: "Баста", title: "Сансара", cover: "sansara", release: "Сансара" },
   { artist: "Форум · Виктор Салтыков", title: "Белая ночь", cover: "belaya", release: "Белая ночь" },
+  { artist: "Кино", title: "Когда твоя девушка больна", cover: "chernyy", release: "Чёрный альбом" },
   { artist: "Сплин", title: "Моё сердце", cover: "25-kadr", release: "25-й кадр" },
   { artist: "Кипелов и Сергей Маврин", title: "Я свободен", cover: "smutnoe", release: "Смутное время" },
+  { artist: "Кино", title: "Кукушка", cover: "chernyy", release: "Чёрный альбом" },
   { artist: "Женя Трофимов и Комната культуры", title: "Поезда", cover: "poezda", release: "Поезда" },
   { artist: "Братья Грим", title: "Кустурица", cover: "bratya", release: "Братья Гримм" },
+  { artist: "Кино", title: "Группа крови", cover: "gruppa", release: "Группа крови" },
   { artist: "Звери", title: "До скорой встречи", cover: "do-skoroy", release: "Когда мы вместе, никто не круче" },
 ];
 const coursePlans = [
@@ -138,7 +132,7 @@ const questions = [
   ],
   [
     "Как проходит обучение «2+2»?",
-    "За четыре недели проходят два индивидуальных урока по 40 минут и две недели самостоятельной работы по готовым видеозаданиям. На каждой самостоятельной неделе вы присылаете одну запись для проверки. Порядок недель согласуем перед началом.",
+    "За четыре недели проходят два индивидуальных урока по 40 минут и две недели самостоятельной работы по готовым видеозаданиям. Порядок недель согласуем перед началом.",
   ],
   [
     "Входит ли полный курс в «2+2»?",
@@ -318,16 +312,20 @@ function Dialog({ title, onClose, children, wide = false, details = false }) {
     </dialog>
   );
 }
-function CourseMessengerDialog({ plan, onClose }) {
-  const params = new URLSearchParams(window.location.search);
-  const fromDirect = params.get("utm_campaign") === "guitar_course" && Boolean(getDirectCampaignLine(params));
+function CourseMessengerActions({ plan, fromDirect }) {
   const start = "bm_" + plan.key + (fromDirect ? "_direct" : "");
   return (
-    <Dialog title={plan.title + " · " + plan.price + " ₽"} onClose={onClose}>
-      <div className="course-messenger-actions">
-        <OutLink className="button outline" href={"https://t.me/urokistruni_bot?start=" + start} onClick={() => reachMetrikaGoal(plan.goal)}>Открыть в Telegram</OutLink>
-        <OutLink className="button outline" href={"https://max.ru/se13570318_1_bot?start=" + start} onClick={() => reachMetrikaGoal("lead_max_open")}>Открыть в MAX</OutLink>
-      </div>
+    <div className="course-messenger-actions">
+      <OutLink className="button outline" href={"https://t.me/urokistruni_bot?start=" + start} onClick={() => reachMetrikaGoal(plan.goal)}>В Telegram</OutLink>
+      <OutLink className="button outline" href={"https://max.ru/se13570318_1_bot?start=" + start} onClick={() => reachMetrikaGoal("lead_max_open")}>В MAX</OutLink>
+    </div>
+  );
+}
+
+function CourseMessengerDialog({ plan, fromDirect, onClose }) {
+  return (
+    <Dialog title="Подать заявку" onClose={onClose}>
+      <CourseMessengerActions plan={plan} fromDirect={fromDirect} />
     </Dialog>
   );
 }
@@ -540,15 +538,21 @@ export default function Home() {
   const [leadGoal, setLeadGoal] = useState("");
   const [leadMaxDraft, setLeadMaxDraft] = useState("");
   const [campaignLine, setCampaignLine] = useState(null);
+  const [fromDirectCourse, setFromDirectCourse] = useState(false);
   const menuRef = useRef(null);
   const menuButton = useRef(null);
   const pianoOnly = instruments[instrument].id === "piano";
   const selectedLeadFormat = pianoOnly ? individualFormat : leadFormat;
+  const leadCoursePlan = selectedLeadFormat === "Курс «Базовый минимум»"
+    ? coursePlans[0]
+    : selectedLeadFormat === "Курс с проверкой заданий" ? coursePlans[1] : null;
 
   useEffect(() => {
     const readLocation = () => {
       const params = new URLSearchParams(window.location.search);
-      setCampaignLine(getDirectCampaignLine(params));
+      const directCampaign = getDirectCampaignLine(params);
+      setCampaignLine(directCampaign);
+      setFromDirectCourse(params.get("utm_campaign") === "guitar_course" && Boolean(directCampaign));
       const index = instruments.findIndex((item) => item.id === params.get("instrument"));
       setInstrument(index >= 0 ? index : 0);
       setLeadMaxDraft("");
@@ -626,6 +630,7 @@ export default function Home() {
   }, []);
   const submitLead = (event) => {
     event.preventDefault();
+    if (leadCoursePlan) return;
     const message = [
       "Здравствуйте, Никита! Хочу узнать об обучении в «Струнах будущего».",
       "Меня зовут " + leadName.trim() + ".",
@@ -705,7 +710,7 @@ export default function Home() {
         <section className="section rev-learning" id="learning">
           <div className="wrap">
             <div className="section-title rev-learning-title"><div><span className="rev-kicker">02 / ФОРМАТЫ</span><h2>Как можно <span>учиться</span></h2></div></div>
-            {!pianoOnly && <article className="rev-offer rev-offer-course" id="course" data-card-clickable onClick={activateCard}>
+            {!pianoOnly && <article className="rev-offer rev-offer-course" id="course">
               <div className="rev-offer-visual rev-course-visual">
                 <img className="rev-offer-main-img" src="./material-rhythm.webp" loading="lazy" alt="Никита показывает ритмический рисунок на гитаре" width="960" height="540" />
                 <img className="rev-offer-inset-img" src="./material-trainer.webp" loading="lazy" alt="Никита объясняет бой с помощью тренажёра" width="960" height="540" />
@@ -716,21 +721,28 @@ export default function Home() {
                 <h3>«Базовый минимум»</h3>
                 <p>Вы освоите 10 самых популярных боёв на примерах 17 песен, научитесь аккордам и всему, что нужно для старта игры на гитаре и даже для выступлений.</p>
               </div>
-              <div className="rev-offer-prices">
-                {coursePlans.map((plan, i) => <button
-                  className="rev-mini-price"
-                  key={plan.title}
-                  type="button"
-                  aria-haspopup="dialog"
-                  onClick={() => setModal({ type: "courseMessenger", plan })}
-                >
-                  <span className="rev-mini-price-heading"><span>{plan.title}</span><strong>{plan.price} ₽</strong></span>
-                  <span className="rev-mini-price-description">{i === 0 ? "Полный курс · доступ на год" : "Полный курс · год доступа · 6 месяцев проверки ДЗ"}</span>
-                  <span className="rev-mini-price-choice">Выбрать</span>
-                </button>)}
-                <div className="rev-course-details-action"><button className="button outline rev-details-button" type="button" aria-haspopup="dialog" aria-controls="course-details" data-card-primary onClick={() => setDetailView("course")}>Подробнее <span className="details-switch" aria-hidden="true" /></button></div>
-                <OutLink className="rev-sample" href={lessonRequest} onClick={() => reachMetrikaGoal("course_sample_open")}>Посмотреть пример урока <Icon name="external" /></OutLink>
-              </div>
+              <section className="program pale rev-program-detail" id="program">
+                <div className="rev-detail-inner">
+                  <div className="section-title"><div><h2>Что ты <span>сыграешь?</span></h2></div></div>
+                  <div className="course-showcase">
+                    <div className="showcase-card showcase-rhythm"><SectionIcon name="rhythm" className="showcase-art" /><strong>10 боёв</strong><p>Разбираем десять вариантов боя на песнях из курса.</p></div>
+                    <div className="showcase-card showcase-song"><SectionIcon name="catalog" className="showcase-art" /><strong>Любимые песни</strong><p>Разбираем аккорды и играем песню целиком.</p></div>
+                    <div className="showcase-card showcase-hands"><SectionIcon name="chords" className="showcase-art" /><strong>Переборы и приёмы</strong><p>Учимся играть перебором и менять ритм без остановок.</p></div>
+                  </div>
+                  <div className="song-picker">
+                    <div className="song-picker-copy">
+                      <h3>Песни из курса</h3>
+                      <div className="song-spotlight" aria-live="polite">
+                        <img key={courseSongs[songIndex].cover} className="song-cover" src={`./song-covers/${courseSongs[songIndex].cover}.webp`} alt={`Обложка релиза «${courseSongs[songIndex].release}»`} width="600" height="600" />
+                        <div><span>{courseSongs[songIndex].artist}</span><strong>{courseSongs[songIndex].title}</strong></div>
+                      </div>
+                    </div>
+                    <div className="song-picker-list" role="group" aria-label="Выберите песню из курса">
+                      {courseSongs.map((song, i) => <button key={song.artist + song.title} className={"song-pick" + (songIndex === i ? " active" : "")} aria-pressed={songIndex === i} onClick={() => setSongIndex(i)}><span>{String(i + 1).padStart(2, "0")}</span><strong>{song.title}</strong><small>{song.artist}</small></button>)}
+                    </div>
+                  </div>
+                </div>
+              </section>
               <div className="rev-learning-examples rev-course-examples">
                 <h4>Как выглядит курс изнутри</h4>
                 <div className="rev-example-gallery">
@@ -746,10 +758,27 @@ export default function Home() {
                     </a>
                     <figcaption>Аккорды и тренажёр</figcaption>
                   </figure>
+                  <figure>
+                    <a href="./personal-telegram-materials.webp" target="_blank" rel="noopener noreferrer" aria-label="Увеличить пример видеоразбора и PDF">
+                      <img src="./personal-telegram-materials.webp" alt="Пример материалов в Telegram: видеоразбор и PDF песни «Поезда»" width="994" height="1292" loading="lazy" decoding="async" />
+                    </a>
+                  </figure>
                 </div>
               </div>
-
-
+              <div className="rev-offer-prices" id="course-tariffs">
+                {coursePlans.map((plan, i) => <button
+                  className="rev-mini-price"
+                  key={plan.title}
+                  type="button"
+                  aria-haspopup="dialog"
+                  onClick={() => setModal({ type: "courseMessenger", plan })}
+                >
+                  <span className="rev-mini-price-heading"><span>{plan.title}</span><strong>{plan.price} ₽</strong></span>
+                  <span className="rev-mini-price-description">{i === 0 ? "Полный курс · доступ на год" : "Полный курс · год доступа · 6 месяцев проверки ДЗ"}</span>
+                  <span className="rev-mini-price-choice">Выбрать</span>
+                </button>)}
+              </div>
+              <a className="rev-course-bonus" href="#course-tariffs">Оставьте заявку и получите бонусные уроки</a>
             </article>}
             <article className="rev-offer rev-offer-personal" id="individual" data-card-clickable onClick={activateCard}>
               <div className="rev-offer-copy">
@@ -762,24 +791,13 @@ export default function Home() {
                 <img className="rev-offer-main-img" src="./personal-lesson.webp" loading="lazy" alt="Никита объясняет материал ученику на онлайн-уроке" width="1000" height="667" />
                 <SectionIcon name="lesson" className="rev-offer-icon" />
               </div>
-              {!pianoOnly && <div className="rev-learning-examples rev-personal-example">
-                <div className="rev-example-copy">
-                  <h4>Материалы для самостоятельной практики</h4>
-                  <p>Пример видеоразбора и PDF с аккордами песни «Поезда».</p>
-                </div>
-                <figure>
-                  <a href="./personal-telegram-materials.webp" target="_blank" rel="noopener noreferrer" aria-label="Увеличить пример видеоразбора и PDF">
-                    <img src="./personal-telegram-materials.webp" alt="Пример материалов в Telegram: видеоразбор и PDF песни «Поезда»" width="994" height="1292" loading="lazy" decoding="async" />
-                  </a>
-                </figure>
-              </div>}
 
             </article>
             {!pianoOnly && <article className="rev-offer rev-offer-personal" id="hybrid" data-card-clickable onClick={activateCard}>
               <div className="rev-offer-copy">
                 <h3>Гитара «2+2»</h3>
-                <p>Два индивидуальных онлайн-урока по 40 минут и две недели самостоятельной практики по видеозаданиям. На каждой самостоятельной неделе Никита проверит одну запись.</p>
-                <p>Видеозадания подбираются под ваши задачи. Полный видеокурс приобретается отдельно.</p>
+                <p>Два индивидуальных онлайн-урока по 40 минут и две недели самостоятельной практики по видеозаданиям.</p>
+                <p>Видеозадания подбираются под ваши задачи.</p>
                 <div className="rev-price-line"><strong>2 990 ₽</strong><span>/ 4 недели</span></div>
                 <div className="rev-primary-actions">
                   <button className="button lime" type="button" data-card-primary onClick={() => openBooking(hybridSelection, true, "hybrid_tg_open")}>
@@ -810,8 +828,8 @@ export default function Home() {
 
         <section className="teacher section pale" id="teacher">
           <div className="wrap teacher-grid">
-            <div className="teacher-image"><img src="./nikita-about.webp" width="1000" height="1000" loading="lazy" alt="Никита Осадчук с гитарой" /><span className="teacher-badge">Знакомимся! <span><Icon name="external" className="inline-icon" /></span></span></div>
-            <div className="teacher-copy"><span className="label">Ваш преподаватель</span><h2>НИКИТА<br /><span>ОСАДЧУК</span></h2><p className="teacher-lead">Основатель онлайн-школы<br />«Струны будущего»</p><p>Преподаю с 2019 года. Раньше руководил музыкальным направлением детского центра «Зебра» в Санкт-Петербурге.</p><p>На уроках соединяем технику с музыкой, которую вам хочется играть. Разбираем движения спокойно и подробно, пока они не станут понятны.</p><button className="button outline" onClick={() => openBooking()}>Познакомиться на уроке</button></div>
+            <div className="teacher-image"><img src="./nikita-about.webp" width="1000" height="1000" loading="lazy" alt="Никита Осадчук с гитарой" /></div>
+            <div className="teacher-copy"><h2>НИКИТА<br /><span>ОСАДЧУК</span></h2><p className="teacher-lead">Основатель онлайн-школы<br />«Струны будущего»</p><p>Преподаю с 2019 года. Раньше руководил музыкальным направлением детского центра «Зебра» в Санкт-Петербурге.</p><p>На уроках соединяем технику с музыкой, которую вам хочется играть. Разбираем движения спокойно и подробно, пока они не станут понятны.</p><button className="button outline" onClick={() => openBooking()}>Познакомиться на уроке</button></div>
           </div>
         </section>
 
@@ -846,8 +864,6 @@ export default function Home() {
             <div className="rev-contact-photo"><img src="./contact-photo.webp" alt="Никита Осадчук с гитарой" loading="lazy" decoding="async" width="2047" height="1143" onError={(event) => { if (!event.currentTarget.dataset.fallback) { event.currentTarget.dataset.fallback = "true"; event.currentTarget.src = "./nikita-hero.webp"; } }} /></div>
             <div className="rev-contact-card"><h2>Оставить заявку</h2>
               <form onSubmit={submitLead} onChange={() => setLeadMaxDraft("")}>
-                <label>Ваше имя<input value={leadName} onChange={(e) => setLeadName(e.target.value)} required pattern={".*\\S.*"} maxLength="80" autoComplete="given-name" placeholder="Как к вам обращаться" /></label>
-                <label>Как с вами связаться<input value={leadContact} onChange={(e) => setLeadContact(e.target.value)} maxLength="120" placeholder="@username или телефон" autoComplete="off" /></label>
                 <label>Что интересует
                   <select value={selectedLeadFormat} onChange={(e) => setLeadFormat(e.target.value)}>
                     {pianoOnly ? <option>{individualFormat}</option> : <>
@@ -860,6 +876,9 @@ export default function Home() {
                     </>}
                   </select>
                 </label>
+                {leadCoursePlan ? <CourseMessengerActions plan={leadCoursePlan} fromDirect={fromDirectCourse} /> : <>
+                <label>Ваше имя<input value={leadName} onChange={(e) => setLeadName(e.target.value)} required pattern={".*\\S.*"} maxLength="80" autoComplete="given-name" placeholder="Как к вам обращаться" /></label>
+                <label>Как с вами связаться<input value={leadContact} onChange={(e) => setLeadContact(e.target.value)} maxLength="120" placeholder="@username или телефон" autoComplete="off" /></label>
                 <label>Какая музыка нравится?<textarea value={leadGoal} onChange={(e) => setLeadGoal(e.target.value)} maxLength="300" placeholder="Песня или цель занятий" rows="2" /></label>
                 <div className="messenger-actions">
                   <button className="button lime" type="submit">Открыть заявку в Telegram</button>
@@ -867,6 +886,7 @@ export default function Home() {
                 </div>
                 <p className="form-note">{messengerNote}</p>
                 {leadMaxDraft && <MaxDraft message={leadMaxDraft} />}
+                </>}
               </form>
             </div>
           </div>
@@ -874,42 +894,6 @@ export default function Home() {
       </main>
       <footer className="footer wrap"><div className="footer-top"><a href="#top" aria-label="Струны будущего — к началу"><Logo /></a><p>Курс гитары, уроки и разборы песен<br />Никита Осадчук</p><div className="footer-socials"><OutLink href={channel}>Канал Telegram <Icon name="external" className="inline-icon" /></OutLink><OutLink href="https://vk.com/strunib">ВКонтакте <Icon name="external" className="inline-icon" /></OutLink><OutLink href={reviews}>Профи.ру <Icon name="external" className="inline-icon" /></OutLink></div></div><div className="footer-bottom"><span>© 2026 «Струны будущего»</span><a href="./student-info/">Памятка ученика</a><a href="#top">Наверх</a></div></footer>
       <a className="hub-mobile-cta" href="#contact">Оставить заявку</a>
-      {detailView === "course" && <Dialog title="Курс «Базовый минимум»" wide details onClose={() => setDetailView(null)}><div className="rev-details-content"><div className="rev-detail-panel" id="course-details">
-                <div className="rev-detail-top"><div><span className="rev-kicker">ПОДРОБНЕЕ О КУРСЕ</span><p>Полная программа в обоих тарифах. Самостоятельный доступ на год; в тарифе с проверкой я проверяю задания в течение шести месяцев.</p></div></div>
-        <div className="program pale rev-program-detail" id="program">
-          <div className="rev-detail-inner">
-            <div className="section-title"><div><span className="rev-kicker">03 / КУРС ГИТАРЫ</span><h2>Что ты <span>сыграешь?</span></h2></div></div>
-            <div className="course-showcase">
-              <div className="showcase-card showcase-rhythm"><SectionIcon name="rhythm" className="showcase-art" /><span className="showcase-kicker">Ритм</span><strong>10 боёв</strong><p>Разбираем десять вариантов боя на песнях из курса.</p></div>
-              <div className="showcase-card showcase-song"><SectionIcon name="catalog" className="showcase-art" /><span className="showcase-kicker">Репертуар</span><strong>Любимые песни</strong><p>Разбираем аккорды и играем песню целиком.</p></div>
-              <div className="showcase-card showcase-hands"><SectionIcon name="chords" className="showcase-art" /><span className="showcase-kicker">Техника</span><strong>Переборы и приёмы</strong><p>Учимся играть перебором и менять ритм без остановок.</p></div>
-            </div>
-            <div className="song-picker">
-              <div className="song-picker-copy">
-                <span className="gift-kicker">Репертуар видеокурса</span><h3>Песни из курса</h3>
-                <div className="song-spotlight" aria-live="polite">
-                  <img key={courseSongs[songIndex].cover} className="song-cover" src={`./song-covers/${courseSongs[songIndex].cover}.webp`} alt={`Обложка релиза «${courseSongs[songIndex].release}»`} width="600" height="600" />
-                  <div><span>{courseSongs[songIndex].artist}</span><strong>{courseSongs[songIndex].title}</strong></div>
-                </div>
-                <button className="button primary" onClick={() => openBooking("Курс «Базовый минимум» — хочу сыграть «" + courseSongs[songIndex].title + "»", true, "course_tg_open")}>Хочу научиться</button>
-              </div>
-              <div className="song-picker-list" role="group" aria-label="Выберите песню из курса">
-                {courseSongs.map((song, i) => <button key={song.artist + song.title} className={"song-pick" + (songIndex === i ? " active" : "")} aria-pressed={songIndex === i} onClick={() => setSongIndex(i)}><span>{String(i + 1).padStart(2, "0")}</span><strong>{song.title}</strong><small>{song.artist}</small></button>)}
-              </div>
-            </div>
-          </div>
-        </div>
-        <div className="rev-gift rev-gift-detail" id="gift">
-          <div className="course-gift">
-            <div className="gift-story"><span className="gift-kicker">✦ БОНУС К ОБУЧЕНИЮ</span><h2>Подарок к курсу</h2><p>В подарок — тренажёры боя и аккордов, а также PDF со схемами для занятий.</p><div className="rev-gift-links"><a href={resourceOrigin + "/boi/"}>Тренажёр боя <Icon name="external" /></a><a href={resourceOrigin + "/akkordi_guitarpro/"}>Тренажёр аккордов <Icon name="external" /></a></div></div>
-            <div className="gift-gallery" aria-label="Подарки к курсу">
-              <div className="gift-item gift-present"><SectionIcon name="gift" className="gift-art" /><strong>Подарок</strong><small>К каждому тарифу</small></div>
-              <div className="gift-item gift-pdf"><SectionIcon name="pdf" className="gift-art" /><strong>PDF-блокнот</strong><small>Схемы и упражнения</small></div>
-              <div className="gift-item gift-practice"><SectionIcon name="practice" className="gift-art" /><strong>Тренажёры</strong><small>Ритм и аккорды</small></div>
-            </div>
-          </div>
-        </div>
-              </div></div></Dialog>}
       {detailView === "personal" && pianoOnly && (
         <Dialog title="Индивидуальные онлайн-уроки фортепиано" onClose={() => setDetailView(null)}>
           <div id="personal-details">
@@ -935,7 +919,7 @@ export default function Home() {
                 <Techniques />
               </div></div></Dialog>}
       {detailView === "catalog" && <Dialog title="Разборы песен и табы" wide details onClose={() => setDetailView(null)}><div className="rev-details-content"><div className="rev-detail-panel" id="catalog-details"><div className="rev-detail-top"><div><span className="rev-kicker">КАТАЛОГ ПЕСЕН</span><p>В каталоге есть разборы песен и табы. На странице каждой песни указан состав материалов и цена.</p></div></div><a className="button lime" href={catalog}>Перейти к песням</a></div></div></Dialog>}
-      {modal?.type === "courseMessenger" && <CourseMessengerDialog plan={modal.plan} onClose={() => setModal(null)} />}
+      {modal?.type === "courseMessenger" && <CourseMessengerDialog plan={modal.plan} fromDirect={fromDirectCourse} onClose={() => setModal(null)} />}
       {modal?.type === "booking" && <BookingDialog selection={modal.selection} instrument={modal.instrument} initialLevel={modal.initialLevel} guitarOnly={modal.guitarOnly} pianoOnly={modal.pianoOnly} goal={modal.goal} campaignLine={campaignLine} onClose={() => setModal(null)} />}
       {modal?.type === "case" && <Dialog title={"Кейс " + modal.item.id} wide onClose={() => setModal(null)}><video className="case-story-player" src={modal.item.video} controls autoPlay playsInline preload="auto">Ваш браузер не поддерживает воспроизведение видео.</video></Dialog>}
     </div>
