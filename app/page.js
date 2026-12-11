@@ -5,8 +5,9 @@ import { getDirectCampaignLine, reachMetrikaGoal } from "./metrika";
 import SectionIcon from "./section-icons";
 
 const telegram = "https://t.me/nikguitar";
-const maxBot = "https://max.ru/se13570318_1_bot";
-const maxApplication = (format, instrument) => maxBot + "?start=" + (format === "hybrid" ? "site_2plus2" : "site_lesson_" + (instrument || "guitar"));
+// Temporary direct intake while the consultation bots are not used on the site.
+const maxChat = "https://max.ru/u/f9LHodD0cOLXt7FiBI3gIrHIDsq4WtwOmbdOVitBuT90U9nfwLZYmEKrSRA";
+const telegramDraft = (message) => telegram + "?text=" + encodeURIComponent(message);
 const channel = "https://t.me/nikguita";
 const booking = "https://n1313298.yclients.ru";
 const reviews = "https://profi.ru/profile/OsadchukNA2/";
@@ -270,20 +271,46 @@ function Dialog({ title, onClose, children, wide = false, details = false }) {
     </dialog>
   );
 }
-function CourseMessengerActions({ plan, fromDirect }) {
-  const start = "bm_" + plan.key + (fromDirect ? "_direct" : "");
+function MaxContact({ message }) {
+  const [copyStatus, setCopyStatus] = useState("");
+  const copyDraft = async () => {
+    reachMetrikaGoal("lead_max_open");
+    try {
+      await navigator.clipboard.writeText(message);
+      setCopyStatus("Текст скопирован. Вставьте его в чате MAX и отправьте.");
+    } catch {
+      setCopyStatus("В чате MAX напишите, какой вариант обучения вы выбрали.");
+    }
+  };
+  return (
+    <>
+      <OutLink className="button outline" href={maxChat} onClick={copyDraft}>Написать в MAX</OutLink>
+      <small className="max-contact-hint" aria-live="polite">
+        {copyStatus || "В MAX вставьте скопированный текст и отправьте."}
+      </small>
+    </>
+  );
+}
+
+function CourseMessengerActions({ plan, campaignLine }) {
+  const message = [
+    "Здравствуйте! Хочу купить курс «Базовый минимум».",
+    "Тариф: «" + plan.title + "», " + plan.price + " ₽.",
+    campaignLine,
+  ].filter(Boolean).join("\n");
   return (
     <div className="course-messenger-actions">
-      <OutLink className="button outline" href={"https://t.me/urokistruni_bot?start=" + start} onClick={() => reachMetrikaGoal(plan.goal)}>В Telegram</OutLink>
-      <OutLink className="button outline" href={maxBot + "?start=" + start} onClick={() => reachMetrikaGoal("lead_max_open")}>В MAX</OutLink>
+      <OutLink className="button outline" href={telegramDraft(message)} onClick={() => reachMetrikaGoal(plan.goal)}>Написать в Telegram</OutLink>
+      <MaxContact message={message} />
     </div>
   );
 }
 
-function CourseMessengerDialog({ plan, fromDirect, onClose }) {
+function CourseMessengerDialog({ plan, campaignLine, onClose }) {
   return (
     <Dialog title="Подать заявку" onClose={onClose}>
-      <CourseMessengerActions plan={plan} fromDirect={fromDirect} />
+      <p className="dialog-subtitle">{plan.selection}</p>
+      <CourseMessengerActions plan={plan} campaignLine={campaignLine} />
     </Dialog>
   );
 }
@@ -375,7 +402,7 @@ function BookingDialog({
             <strong>{selection}</strong>
           </div>
           <label className="name-label" htmlFor="booking-name">
-            Имя для Telegram <small>необязательно</small>
+            Ваше имя <small>необязательно</small>
           </label>
           <input
             id="booking-name"
@@ -392,18 +419,12 @@ function BookingDialog({
               type="button"
               onClick={() => {
                 reachMetrikaGoal(goal);
-                window.open(telegram + "?text=" + encodeURIComponent(message), "_blank", "noopener,noreferrer");
+                window.open(telegramDraft(message), "_blank", "noopener,noreferrer");
               }}
             >
               Продолжить в Telegram <Icon name="external" />
             </button>
-            <OutLink
-              className="button outline"
-              href={maxApplication(guitarOnly ? "hybrid" : "lesson", instruments.find((item) => item.name === choice)?.id)}
-              onClick={() => reachMetrikaGoal("lead_max_open")}
-            >
-              В MAX <Icon name="external" />
-            </OutLink>
+            <MaxContact message={message} />
           </div>
           <div className="dialog-bottom">
             <button className="text-button" onClick={() => setStep(0)}>
@@ -489,7 +510,6 @@ export default function Home() {
   const [leadTariff, setLeadTariff] = useState(coursePlans[0].key);
   const [leadGoal, setLeadGoal] = useState("");
   const [campaignLine, setCampaignLine] = useState(null);
-  const [fromDirectCourse, setFromDirectCourse] = useState(false);
   const menuRef = useRef(null);
   const menuButton = useRef(null);
   const pianoOnly = instruments[instrument].id === "piano";
@@ -503,7 +523,6 @@ export default function Home() {
       const params = new URLSearchParams(window.location.search);
       const directCampaign = getDirectCampaignLine(params);
       setCampaignLine(directCampaign);
-      setFromDirectCourse(params.get("utm_campaign") === "guitar_course" && Boolean(directCampaign));
       const index = instruments.findIndex((item) => item.id === params.get("instrument"));
       setInstrument(index >= 0 ? index : 0);
     };
@@ -530,7 +549,7 @@ export default function Home() {
     url.searchParams.set("instrument", instruments[index].id);
     window.history.replaceState(null, "", url);
   };
-  const openBooking = (selection = "Подобрать обучение", guitarOnly = false, goal) => {
+  const openBooking = (selection = "Подобрать обучение", guitarOnly = false, goal = "lessons_tg_open") => {
     setMenu(false);
     setDetailView(null);
     setModal({
@@ -577,20 +596,19 @@ export default function Home() {
     window.addEventListener("resize", sync);
     return () => window.removeEventListener("resize", sync);
   }, []);
-  const submitLead = (event) => {
-    event.preventDefault();
-    if (leadCoursePlan) return;
-    const message = [
+  const leadMessage = [
       "Здравствуйте! Хочу узнать об обучении в «Струнах будущего».",
-      "Меня зовут " + leadName.trim() + ".",
+      leadName.trim() ? "Меня зовут " + leadName.trim() + "." : null,
       "Интересует: " + selectedLeadFormat + ".",
       selectedLeadFormat === individualFormat ? "Инструмент: " + instruments[instrument].name + "." : null,
       leadContact.trim() ? "Связаться со мной: " + leadContact.trim() + "." : null,
       leadGoal.trim() ? "Хочу научиться: " + leadGoal.trim() : null,
       campaignLine,
     ].filter(Boolean).join("\n");
-    const url = telegram + "?text=" + encodeURIComponent(message);
-    reachMetrikaGoal(contactGoals.get(selectedLeadFormat), () => window.location.assign(url));
+  const submitLead = (event) => {
+    event.preventDefault();
+    if (leadCoursePlan) return;
+    reachMetrikaGoal(contactGoals.get(selectedLeadFormat), () => window.location.assign(telegramDraft(leadMessage)));
   };
 
   return (
@@ -833,18 +851,14 @@ export default function Home() {
                       {coursePlans.map((plan) => <option key={plan.key} value={plan.key}>{plan.title} · {plan.price} ₽</option>)}
                     </select>
                   </label>
-                  <CourseMessengerActions plan={leadCoursePlan} fromDirect={fromDirectCourse} />
+                  <CourseMessengerActions plan={leadCoursePlan} campaignLine={campaignLine} />
                 </> : <>
                 <label>Ваше имя<input className="ym-disable-keys ym-hide-content" value={leadName} onChange={(e) => setLeadName(e.target.value)} required pattern={".*\\S.*"} maxLength="80" autoComplete="given-name" placeholder="Как к вам обращаться" /></label>
                 <label>Как с вами связаться<input className="ym-disable-keys ym-hide-content" value={leadContact} onChange={(e) => setLeadContact(e.target.value)} maxLength="120" placeholder="@username или телефон" autoComplete="off" /></label>
                 <label>Какая музыка нравится?<textarea className="ym-disable-keys ym-hide-content" value={leadGoal} onChange={(e) => setLeadGoal(e.target.value)} maxLength="300" placeholder="Песня или цель занятий" rows="2" /></label>
                 <div className="messenger-actions">
                   <button className="button lime" type="submit">Открыть заявку в Telegram</button>
-                   <OutLink
-                     className="button outline"
-                     href={maxApplication(selectedLeadFormat === "Абонемент «2+2»" ? "hybrid" : "lesson", instruments[instrument].id)}
-                     onClick={() => reachMetrikaGoal("lead_max_open")}
-                   >В MAX <Icon name="external" /></OutLink>
+                  <MaxContact message={leadMessage} />
                  </div>
                 </>}
               </form>
@@ -879,7 +893,7 @@ export default function Home() {
                 <Techniques />
               </div></div></Dialog>}
       {detailView === "catalog" && <Dialog title="Разборы песен и табы" wide details onClose={() => setDetailView(null)}><div className="rev-details-content"><div className="rev-detail-panel" id="catalog-details"><div className="rev-detail-top"><div><span className="rev-kicker">КАТАЛОГ ПЕСЕН</span><p>В каталоге есть разборы песен и табы. На странице каждой песни указан состав материалов и цена.</p></div></div><a className="button lime" href={catalog}>Перейти к песням</a></div></div></Dialog>}
-      {modal?.type === "courseMessenger" && <CourseMessengerDialog plan={modal.plan} fromDirect={fromDirectCourse} onClose={() => setModal(null)} />}
+      {modal?.type === "courseMessenger" && <CourseMessengerDialog plan={modal.plan} campaignLine={campaignLine} onClose={() => setModal(null)} />}
       {modal?.type === "booking" && <BookingDialog selection={modal.selection} instrument={modal.instrument} initialLevel={modal.initialLevel} guitarOnly={modal.guitarOnly} pianoOnly={modal.pianoOnly} goal={modal.goal} campaignLine={campaignLine} onClose={() => setModal(null)} />}
       {modal?.type === "case" && <Dialog title={"Кейс " + modal.item.id} wide onClose={() => setModal(null)}><video className="case-story-player" src={modal.item.video} controls autoPlay playsInline preload="auto">Ваш браузер не поддерживает воспроизведение видео.</video></Dialog>}
     </div>

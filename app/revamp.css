@@ -725,6 +725,12 @@ button.case-story-play:hover { background: #ed461e; transform: translate(-50%, -
   gap: 8px;
   margin-top: 20px;
 }
+.max-contact-hint {
+  grid-column: 1 / -1;
+  flex: 0 0 100%;
+  margin: 0;
+  line-height: 1.4;
+}
 .course-messenger-actions .button {
   width: 100%;
   min-width: 0;
