@@ -472,10 +472,21 @@ function BookingDialog({
   );
 }
 
+function activateCard(event) {
+  const { currentTarget, target } = event;
+  if (event.defaultPrevented || !(target instanceof Element)) return;
+  if (target.closest("a, button, input, select, textarea, label, summary, [contenteditable]")) return;
+  if (window.getSelection()?.type === "Range") return;
+  const action = currentTarget.querySelector("[data-card-primary]");
+  if (!action) return;
+  if (action instanceof HTMLButtonElement) action.focus({ preventScroll: true });
+  action.click();
+}
+
 function StudentVideoCase({ item, onOpen }) {
   const [videoReady, setVideoReady] = useState(false);
   return (
-    <article className="case-story-card" aria-label={"Кейс " + item.id + " из пяти"}>
+    <article className="case-story-card" data-card-clickable={videoReady ? "" : undefined} onClick={videoReady ? activateCard : undefined} aria-label={"Кейс " + item.id + " из пяти"}>
       <header className="case-story-brand">
         <span>СТРУНЫ БУДУЩЕГО</span>
         <span>ИСТОРИИ УЧЕНИКОВ</span>
@@ -503,7 +514,7 @@ function StudentVideoCase({ item, onOpen }) {
             tabIndex={-1}
           />
           {videoReady
-            ? <button className="case-story-play" type="button" onClick={() => onOpen(item)} aria-label={"Смотреть видео, кейс " + item.id}><Icon name="play" /></button>
+            ? <button className="case-story-play" type="button" data-card-primary onClick={() => onOpen(item)} aria-label={"Смотреть видео, кейс " + item.id}><Icon name="play" /></button>
             : <span className="case-story-play is-placeholder" aria-hidden="true"><Icon name="play" /></span>}
         </div>
       </div>
@@ -696,7 +707,7 @@ export default function Home() {
         <section className="section rev-learning" id="learning">
           <div className="wrap">
             <div className="section-title rev-learning-title"><div><span className="rev-kicker">02 / ФОРМАТЫ</span><h2>Как можно <span>учиться</span></h2></div></div>
-            {!pianoOnly && <article className="rev-offer rev-offer-course" id="course">
+            {!pianoOnly && <article className="rev-offer rev-offer-course" id="course" data-card-clickable onClick={activateCard}>
               <div className="rev-offer-visual rev-course-visual">
                 <img className="rev-offer-main-img" src="./material-rhythm.webp" loading="lazy" alt="Никита показывает ритмический рисунок на гитаре" width="960" height="540" />
                 <img className="rev-offer-inset-img" src="./material-trainer.webp" loading="lazy" alt="Никита объясняет бой с помощью тренажёра" width="960" height="540" />
@@ -708,12 +719,18 @@ export default function Home() {
                 <p>Вы освоите 10 самых популярных боёв на примерах 17 песен, научитесь аккордам и всему, что нужно для старта игры на гитаре и даже для выступлений.</p>
               </div>
               <div className="rev-offer-prices">
-                {coursePlans.map((plan, i) => <div className="rev-mini-price" key={plan.title}>
-                  <div><span>{plan.title}</span><strong>{plan.price} ₽</strong></div>
-                  <p>{i === 0 ? "Полный курс · доступ на год" : "Полный курс · год доступа · 6 месяцев проверки ДЗ"}</p>
-                  <div className="rev-price-actions"><button onClick={() => setModal({ type: "courseMessenger", plan })}>Выбрать <Icon name="arrow" /></button></div>
-                </div>)}
-                <div className="rev-course-details-action"><button className="button outline rev-details-button" type="button" aria-haspopup="dialog" aria-controls="course-details" onClick={() => setDetailView("course")}>Подробнее <span className="details-switch" aria-hidden="true" /></button></div>
+                {coursePlans.map((plan, i) => <button
+                  className="rev-mini-price"
+                  key={plan.title}
+                  type="button"
+                  aria-haspopup="dialog"
+                  onClick={() => setModal({ type: "courseMessenger", plan })}
+                >
+                  <span className="rev-mini-price-heading"><span>{plan.title}</span><strong>{plan.price} ₽</strong></span>
+                  <span className="rev-mini-price-description">{i === 0 ? "Полный курс · доступ на год" : "Полный курс · год доступа · 6 месяцев проверки ДЗ"}</span>
+                  <span className="rev-mini-price-choice">Выбрать <Icon name="arrow" /></span>
+                </button>)}
+                <div className="rev-course-details-action"><button className="button outline rev-details-button" type="button" aria-haspopup="dialog" aria-controls="course-details" data-card-primary onClick={() => setDetailView("course")}>Подробнее <span className="details-switch" aria-hidden="true" /></button></div>
                 <OutLink className="rev-sample" href={lessonRequest} onClick={() => reachMetrikaGoal("course_sample_open")}>Посмотреть пример урока <Icon name="external" /></OutLink>
               </div>
               <div className="rev-learning-examples rev-course-examples">
@@ -736,12 +753,12 @@ export default function Home() {
 
 
             </article>}
-            <article className="rev-offer rev-offer-personal" id="individual">
+            <article className="rev-offer rev-offer-personal" id="individual" data-card-clickable onClick={activateCard}>
               <div className="rev-offer-copy">
                 <h3>{individualFormat}</h3>
                 <p>На личных уроках мы разбираем все «подвохи», учимся тому, что вам действительно нравится, и пропускаем лишнюю теорию.</p>
                 <div className="rev-price-line"><strong>3 990 ₽</strong><span>/ 4 занятия</span></div>
-                <div className="rev-primary-actions"><button className="button lime" onClick={() => openBooking(individualSelection, false, "lessons_tg_open")}>Записаться на уроки <Icon name="arrow" /></button><button className="button outline rev-details-button" type="button" aria-haspopup="dialog" aria-controls="personal-details" onClick={() => setDetailView("personal")}>Подробнее <span className="details-switch" aria-hidden="true" /></button></div>
+                <div className="rev-primary-actions"><button className="button lime" onClick={() => openBooking(individualSelection, false, "lessons_tg_open")}>Записаться на уроки <Icon name="arrow" /></button><button className="button outline rev-details-button" type="button" aria-haspopup="dialog" aria-controls="personal-details" data-card-primary onClick={() => setDetailView("personal")}>Подробнее <span className="details-switch" aria-hidden="true" /></button></div>
               </div>
               <div className="rev-offer-visual rev-personal-visual">
                 <img className="rev-offer-main-img" src="./personal-lesson.webp" loading="lazy" alt="Никита объясняет материал ученику на онлайн-уроке" width="1000" height="667" />
@@ -760,14 +777,14 @@ export default function Home() {
               </div>}
 
             </article>
-            {!pianoOnly && <article className="rev-offer rev-offer-personal" id="hybrid">
+            {!pianoOnly && <article className="rev-offer rev-offer-personal" id="hybrid" data-card-clickable onClick={activateCard}>
               <div className="rev-offer-copy">
                 <h3>Гитара «2+2»</h3>
                 <p>Два индивидуальных онлайн-урока по 40 минут и две недели самостоятельной практики по видеозаданиям. На каждой самостоятельной неделе Никита проверит одну запись.</p>
                 <p>Видеозадания подбираются под ваши задачи. Полный видеокурс приобретается отдельно.</p>
                 <div className="rev-price-line"><strong>2 990 ₽</strong><span>/ 4 недели</span></div>
                 <div className="rev-primary-actions">
-                  <button className="button lime" type="button" onClick={() => openBooking(hybridSelection, true, "hybrid_tg_open")}>
+                  <button className="button lime" type="button" data-card-primary onClick={() => openBooking(hybridSelection, true, "hybrid_tg_open")}>
                     Выбрать «2+2» <Icon name="arrow" />
                   </button>
                 </div>
@@ -776,7 +793,7 @@ export default function Home() {
                 <img className="rev-offer-main-img" src="./material-trainer.webp" loading="lazy" alt="Никита показывает упражнение с тренажёром ритма" width="960" height="540" />
               </div>
             </article>}
-            {!pianoOnly && <article className="rev-offer rev-offer-catalog" id="catalog">
+            {!pianoOnly && <article className="rev-offer rev-offer-catalog" id="catalog" data-card-clickable onClick={activateCard}>
               <div className="rev-offer-visual rev-catalog-visual">
                 <img className="rev-offer-main-img" src="./catalog-preview.png" loading="lazy" alt="Пример каталога песен с обложками исполнителей и ценами PDF-разборов" width="1363" height="1152" />
                 <SectionIcon name="catalog" className="rev-offer-icon" />
@@ -785,7 +802,7 @@ export default function Home() {
                 <span className="rev-offer-label">03 / ПЕСНИ ПО ВАШЕМУ ВЫБОРУ</span>
                 <h3>Разборы песен и табы</h3>
                 <p>А если вы уже умеете играть и хотите понятных и интерактивных разборов, то вам сюда!</p>
-                <div className="rev-primary-actions"><a className="button lime" href={catalog}>Открыть каталог <Icon name="arrow" /></a></div>
+                <div className="rev-primary-actions"><a className="button lime" href={catalog} data-card-primary>Открыть каталог <Icon name="arrow" /></a></div>
               </div>
 
 
