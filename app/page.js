@@ -89,7 +89,7 @@ const coursePlans = [
     points: [
       "Та же полная программа курса",
       "Доступ ко всем материалам на год",
-      "Проверка домашних заданий — 6 месяцев",
+      "Проверка домашних заданий — 3 месяца",
       "Исправления и рекомендации Никиты",
     ],
     note: "Итоговое задание по разделу и одна повторная проверка после исправлений.",
@@ -126,7 +126,7 @@ function ReviewScreenshot({ item }) {
 const questions = [
   [
     "Чем отличаются два тарифа курса?",
-    "В обоих тарифах одна полная программа и год доступа к материалам. За 9 990 ₽ дополнительно включены шесть месяцев проверки домашних заданий Никитой. В каждом разделе — итоговое задание и одна повторная проверка после исправлений. Ответ — в течение двух рабочих дней.",
+    "В обоих тарифах одна полная программа и год доступа к материалам. За 9 990 ₽ дополнительно включены три месяца проверки домашних заданий Никитой. В каждом разделе — итоговое задание и одна повторная проверка после исправлений. Ответ — в течение двух рабочих дней.",
   ],
   [
     "Как проходит обучение «2+2»?",
@@ -379,6 +379,7 @@ function BookingDialog({
           </label>
           <input
             id="booking-name"
+            className="ym-disable-keys ym-hide-content"
             autoComplete="given-name"
             placeholder="Ваше имя"
             value={name}
@@ -386,13 +387,16 @@ function BookingDialog({
             onChange={(e) => setName(e.target.value)}
           />
           <div className="messenger-actions">
-            <OutLink
+            <button
               className="button lime"
-              href={telegram + "?text=" + encodeURIComponent(message)}
-              onClick={() => reachMetrikaGoal(goal)}
+              type="button"
+              onClick={() => {
+                reachMetrikaGoal(goal);
+                window.open(telegram + "?text=" + encodeURIComponent(message), "_blank", "noopener,noreferrer");
+              }}
             >
               Продолжить в Telegram <Icon name="external" />
-            </OutLink>
+            </button>
             <OutLink
               className="button outline"
               href={maxApplication(guitarOnly ? "hybrid" : "lesson", instruments.find((item) => item.name === choice)?.id)}
@@ -724,7 +728,7 @@ export default function Home() {
                   onClick={() => setModal({ type: "courseMessenger", plan })}
                 >
                   <span className="rev-mini-price-heading"><span>{plan.title}</span><strong>{plan.price} ₽</strong></span>
-                  <span className="rev-mini-price-description">{i === 0 ? "Полный курс · доступ на год" : "Полный курс · год доступа · 6 месяцев проверки ДЗ"}</span>
+                  <span className="rev-mini-price-description">{i === 0 ? "Полный курс · доступ на год" : "Полный курс · год доступа · 3 месяца проверки ДЗ"}</span>
                   <span className="rev-mini-price-choice">Выбрать</span>
                 </button>)}
               </div>
@@ -831,9 +835,9 @@ export default function Home() {
                   </label>
                   <CourseMessengerActions plan={leadCoursePlan} fromDirect={fromDirectCourse} />
                 </> : <>
-                <label>Ваше имя<input value={leadName} onChange={(e) => setLeadName(e.target.value)} required pattern={".*\\S.*"} maxLength="80" autoComplete="given-name" placeholder="Как к вам обращаться" /></label>
-                <label>Как с вами связаться<input value={leadContact} onChange={(e) => setLeadContact(e.target.value)} maxLength="120" placeholder="@username или телефон" autoComplete="off" /></label>
-                <label>Какая музыка нравится?<textarea value={leadGoal} onChange={(e) => setLeadGoal(e.target.value)} maxLength="300" placeholder="Песня или цель занятий" rows="2" /></label>
+                <label>Ваше имя<input className="ym-disable-keys ym-hide-content" value={leadName} onChange={(e) => setLeadName(e.target.value)} required pattern={".*\\S.*"} maxLength="80" autoComplete="given-name" placeholder="Как к вам обращаться" /></label>
+                <label>Как с вами связаться<input className="ym-disable-keys ym-hide-content" value={leadContact} onChange={(e) => setLeadContact(e.target.value)} maxLength="120" placeholder="@username или телефон" autoComplete="off" /></label>
+                <label>Какая музыка нравится?<textarea className="ym-disable-keys ym-hide-content" value={leadGoal} onChange={(e) => setLeadGoal(e.target.value)} maxLength="300" placeholder="Песня или цель занятий" rows="2" /></label>
                 <div className="messenger-actions">
                   <button className="button lime" type="submit">Открыть заявку в Telegram</button>
                    <OutLink

@@ -14,7 +14,7 @@ export const metrikaInit = `
   ym(${metrikaCounterId}, "init", {
     clickmap: false,
     trackLinks: false,
-    webvisor: false
+    webvisor: ["strunib.ru", "www.strunib.ru"].includes(window.location.hostname)
   });
 `;
 
