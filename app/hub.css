@@ -1173,117 +1173,14 @@
   color: #a774c3;
   transform: rotate(-12deg);
 }
-.song-picker {
-  display: grid;
-  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.1fr);
-  gap: 35px;
-  padding: 32px;
-  margin-bottom: 25px;
-  border: 1px solid #ded4ec;
-  border-radius: 27px;
-  background: #fff;
-}
-.song-picker-copy h3 {
-  font-size: clamp(25px, 2.8vw, 35px);
-  margin: 0 0 8px;
-}
-.song-picker-copy > p {
-  margin: 0 0 22px;
-  color: var(--muted);
-}
-.song-spotlight {
-  display: flex;
-  align-items: center;
-  gap: 24px;
-  min-height: 190px;
-  padding: 18px;
-  margin-bottom: 20px;
-  background: linear-gradient(120deg, #e8d9f7, #eaf4f3);
-  border-radius: 22px;
-}
-.song-cover {
-  display: block;
-  width: 150px;
-  height: 150px;
-  flex: none;
-  object-fit: cover;
-  border: 3px solid #ffffffb3;
-  border-radius: 16px;
-  box-shadow: 0 12px 26px #1d244532;
-  animation: song-cover-enter 260ms ease-out both;
-}
-@keyframes song-cover-enter {
-  from { opacity: 0.35; transform: scale(0.96); }
-  to { opacity: 1; transform: scale(1); }
-}
-.song-spotlight > div {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  min-width: 0;
-}
-.song-spotlight strong {
-  font-size: 22px;
-}
-.song-spotlight small {
-  color: #595565;
-}
-.song-spotlight span:not(.song-vinyl) {
-  font-size: 13px;
-  color: #6d4590;
-  font-weight: 800;
-}
-.song-picker-list {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 9px;
-  align-content: center;
-}
-.song-pick {
-  border: 1px solid #e6dced;
-  border-radius: 14px;
-  padding: 14px;
-  text-align: left;
-  background: #f9f6fc;
-  display: grid;
-  grid-template-columns: 28px 1fr;
-  column-gap: 7px;
-  transition:
-    transform 0.2s,
-    background 0.2s;
-}
-.song-pick:hover {
-  transform: translateY(-3px);
-  background: #f0e6f9;
-}
-.song-pick.active {
-  border-color: #8044ab;
-  background: #ead9f7;
-  box-shadow: inset 0 0 0 1px #8044ab;
-}
-.song-pick span {
-  grid-row: span 2;
-  color: #8c5bad;
-  font-weight: 800;
-}
-.song-pick strong {
-  font-size: 14px;
-}
-.song-pick small {
-  grid-column: 2;
-  color: #706677;
-  font-size: 11px;
-  margin-top: 3px;
-}
+
 @keyframes record-spin {
   to {
     transform: rotate(360deg);
   }
 }
 @media (max-width: 900px) {
-  .song-picker {
-    grid-template-columns: 1fr;
-  }
+
   .course-showcase {
     gap: 9px;
   }
@@ -1298,33 +1195,10 @@
   .showcase-card {
     min-height: 205px;
   }
-  .song-picker {
-    padding: 20px;
-  }
-  .song-picker-list {
-    grid-template-columns: 1fr 1fr;
-  }
-  .song-pick {
-    padding: 9px;
-  }
-  .song-pick strong {
-    font-size: 12px;
-  }
-  .song-spotlight {
-    gap: 14px;
-    min-height: 132px;
-    padding: 12px;
-  }
-  .song-cover {
-    width: 106px;
-    height: 106px;
-    border-radius: 12px;
-  }
+
 }
 @media (prefers-reduced-motion: reduce) {
-  .song-cover {
-    animation: none;
-  }
+
   .gift-art.section-icon { animation: none; }
 }
 @media (max-width: 650px) {

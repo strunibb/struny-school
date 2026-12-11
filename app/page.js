@@ -526,7 +526,6 @@ function StudentVideoCase({ item, onOpen }) {
 export default function Home() {
   const [instrument, setInstrument] = useState(0);
   const [selectedLevel] = useState("С нуля");
-  const [songIndex, setSongIndex] = useState(0);
   const [detailView, setDetailView] = useState(null);
   const caseTrackRef = useRef(null);
   const [caseNav, setCaseNav] = useState({ back: false, forward: true });
@@ -729,18 +728,27 @@ export default function Home() {
                     <div className="showcase-card showcase-song"><SectionIcon name="catalog" className="showcase-art" /><strong>Любимые песни</strong><p>Разбираем аккорды и играем песню целиком.</p></div>
                     <div className="showcase-card showcase-hands"><SectionIcon name="chords" className="showcase-art" /><strong>Переборы и приёмы</strong><p>Учимся играть перебором и менять ритм без остановок.</p></div>
                   </div>
-                  <div className="song-picker">
-                    <div className="song-picker-copy">
-                      <h3>Песни из курса</h3>
-                      <div className="song-spotlight" aria-live="polite">
-                        <img key={courseSongs[songIndex].cover} className="song-cover" src={`./song-covers/${courseSongs[songIndex].cover}.webp`} alt={`Обложка релиза «${courseSongs[songIndex].release}»`} width="600" height="600" />
-                        <div><span>{courseSongs[songIndex].artist}</span><strong>{courseSongs[songIndex].title}</strong></div>
-                      </div>
-                    </div>
-                    <div className="song-picker-list" role="group" aria-label="Выберите песню из курса">
-                      {courseSongs.map((song, i) => <button key={song.artist + song.title} className={"song-pick" + (songIndex === i ? " active" : "")} aria-pressed={songIndex === i} onClick={() => setSongIndex(i)}><span>{String(i + 1).padStart(2, "0")}</span><strong>{song.title}</strong><small>{song.artist}</small></button>)}
-                    </div>
-                  </div>
+                  <section className="course-repertoire" aria-labelledby="course-repertoire-title">
+                    <h3 id="course-repertoire-title">Песни из курса</h3>
+                    <ul className="course-song-grid">
+                      {courseSongs.map((song) => (
+                        <li className="course-song-card" key={song.artist + song.title}>
+                          <img
+                            src={`./song-covers/${song.cover}.webp`}
+                            alt={`Обложка релиза «${song.release}»`}
+                            width={600}
+                            height={600}
+                            loading="lazy"
+                            decoding="async"
+                          />
+                          <div className="course-song-card-copy">
+                            <strong>{song.title}</strong>
+                            <span>{song.artist}</span>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
                 </div>
               </section>
               <div className="rev-learning-examples rev-course-examples">

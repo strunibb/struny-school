@@ -96,7 +96,6 @@
 .rev-hybrid-strip button svg { width:18px; }
 .revamped .program { background:linear-gradient(155deg,#eef7fd,#fafbff 45%,#f1edf8); }
 .revamped .program .section-title { margin-bottom:36px; }
-.revamped .song-picker { margin-top:32px; }
 .rev-gift { background:linear-gradient(120deg,#e9f3fa,#f9f6ec); }
 .revamped .course-gift { margin-top:0; width:min(1320px,calc(100% - 80px)); padding:clamp(28px,4vw,55px); }
 .revamped .gift-story h2 { font-size:clamp(36px,3.4vw,54px); margin:0 0 18px; }
@@ -491,7 +490,6 @@ button.case-story-play:hover { background: #ed461e; transform: translate(-50%, -
 .rev-detail-top > button { flex:none; padding:9px 12px; border:1px solid #b8c9d8; border-radius:12px; background:white; font-size:13px; font-weight:800; }
 .rev-program-detail { padding:0; background:none!important; }
 .rev-program-detail .section-title h2 { font-size:clamp(29px,3.5vw,54px); }
-.rev-program-detail .song-picker { margin:22px 0 0; }
 .rev-gift-detail { margin-top:24px; padding:0; border-radius:26px; overflow:hidden; }
 .revamped .rev-gift-detail .course-gift { width:100%; max-width:none; margin:0; padding:clamp(20px,3vw,38px); }
 .rev-gift-detail .gift-gallery { min-width:0; }
@@ -504,7 +502,7 @@ button.case-story-play:hover { background: #ed461e; transform: translate(-50%, -
 .rev-detail-plans > .button { justify-self:start; margin-top:8px; }
 .rev-catalog-visual .rev-offer-main-img { object-fit:cover; object-position:center top; }
 @media(max-width:900px) { .rev-personal-detail-grid { grid-template-columns:1fr; } .rev-personal-detail-grid > img { max-width:620px; margin:auto; } }
-@media(max-width:650px) { .rev-detail-panel { padding:18px 12px; } .rev-detail-top { flex-direction:column; } .rev-offer .rev-primary-actions .button { width:100%; justify-content:center; margin-top:0; } .rev-primary-actions { margin-top:22px; } .rev-hybrid-strip .rev-price-actions { width:100%; } .rev-program-detail .song-picker { margin-top:14px; } .revamped .rev-gift-detail .course-gift { padding:20px 14px; } }
+@media(max-width:650px) { .rev-detail-panel { padding:18px 12px; } .rev-detail-top { flex-direction:column; } .rev-offer .rev-primary-actions .button { width:100%; justify-content:center; margin-top:0; } .rev-primary-actions { margin-top:22px; } .rev-hybrid-strip .rev-price-actions { width:100%; } .revamped .rev-gift-detail .course-gift { padding:20px 14px; } }
 
 /* Keep the techniques block contained within individual lesson details. */
 .rev-personal-detail .techniques { margin-top:32px; padding:28px 0 12px; border-top:1px solid #d7dce8; }
@@ -762,4 +760,47 @@ button.case-story-play:hover { background: #ed461e; transform: translate(-50%, -
   .rev-offer-course > .rev-program-detail { order: 2; }
   .rev-offer-course > .rev-offer-prices { order: 4; }
   .rev-course-bonus { order: 5; }
+}
+
+.course-repertoire { margin-top: 24px; }
+.course-repertoire h3 {
+  margin: 0 0 16px;
+  font-size: clamp(24px, 3vw, 36px);
+}
+.course-song-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: clamp(10px, 1.4vw, 18px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.course-song-card {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #ded4ec;
+  border-radius: 16px;
+  background: #f9f5fc;
+}
+.course-song-card img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: cover;
+  background: #e9e3f0;
+}
+.course-song-card-copy {
+  display: grid;
+  gap: 5px;
+  padding: 10px 12px 12px;
+  overflow-wrap: anywhere;
+}
+.course-song-card-copy strong { font-size: 15px; line-height: 1.25; }
+.course-song-card-copy span { color: #555066; font-size: 13px; line-height: 1.35; }
+@media (max-width: 1050px) {
+  .course-song-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .course-song-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
