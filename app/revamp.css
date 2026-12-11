@@ -808,3 +808,113 @@ button.case-story-play:hover { background: #ed461e; transform: translate(-50%, -
 @media (max-width: 650px) {
   .rev-offer-visual { height: clamp(250px, 65vw, 395px); }
 }
+
+/* Tariff CTAs: tactile, pastel, and clearly actionable. */
+.revamped .rev-mini-price {
+  min-width: 0;
+  transition: box-shadow .22s ease, transform .22s ease;
+}
+.revamped .rev-mini-price-choice,
+.revamped #individual .rev-primary-actions .button.lime,
+.revamped #hybrid .rev-primary-actions .button.lime,
+.revamped #personal-details .button.lime {
+  --cta-top: #fff2ca;
+  --cta-bottom: #f1ce86;
+  --cta-shadow: #b48943;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 48px;
+  max-width: 100%;
+  padding: 11px 20px;
+  border: 1px solid #ffffffa6;
+  border-radius: 999px;
+  background: linear-gradient(180deg,var(--cta-top),var(--cta-bottom));
+  box-shadow: inset 0 1px 1px #fffd, 0 3px 0 var(--cta-shadow), 0 7px 15px #132e4d1f;
+  color: #132e4d;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.3;
+  text-align: center;
+  text-decoration: none;
+  transition: transform .18s ease, box-shadow .18s ease, filter .18s ease;
+}
+.revamped .rev-mini-price:nth-child(2) .rev-mini-price-choice,
+.revamped #hybrid .rev-primary-actions .button.lime {
+  --cta-top: #f4e9ff;
+  --cta-bottom: #d3b6ef;
+  --cta-shadow: #a38abb;
+}
+.revamped .rev-mini-price-choice::after,
+.revamped #individual .rev-primary-actions .button.lime::after,
+.revamped #hybrid .rev-primary-actions .button.lime::after,
+.revamped #personal-details .button.lime::after {
+  content: "→" / "";
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #ffffff9e;
+  color: #132e4d;
+  font-size: 19px;
+  line-height: 1;
+  transition: transform .18s ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .revamped .rev-mini-price:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px #132e4d18;
+  }
+  .revamped .rev-mini-price:hover .rev-mini-price-choice,
+  .revamped #individual .rev-primary-actions .button.lime:hover,
+  .revamped #hybrid .rev-primary-actions .button.lime:hover,
+  .revamped #personal-details .button.lime:hover {
+    filter: brightness(1.035);
+    transform: translateY(-2px);
+    box-shadow: inset 0 1px 1px #fffd, 0 5px 0 var(--cta-shadow), 0 10px 20px #132e4d26;
+  }
+  .revamped .rev-mini-price:hover .rev-mini-price-choice::after,
+  .revamped #individual .rev-primary-actions .button.lime:hover::after,
+  .revamped #hybrid .rev-primary-actions .button.lime:hover::after,
+  .revamped #personal-details .button.lime:hover::after {
+    transform: translateX(2px);
+  }
+}
+.revamped .rev-mini-price:active .rev-mini-price-choice,
+.revamped #individual .rev-primary-actions .button.lime:active,
+.revamped #hybrid .rev-primary-actions .button.lime:active,
+.revamped #personal-details .button.lime:active {
+  transform: translateY(2px);
+  box-shadow: inset 0 1px 1px #fffd, 0 1px 0 var(--cta-shadow), 0 3px 8px #132e4d1a;
+}
+.revamped #individual .rev-primary-actions .button.lime:focus-visible,
+.revamped #hybrid .rev-primary-actions .button.lime:focus-visible,
+.revamped #personal-details .button.lime:focus-visible {
+  outline: 3px solid #315d89;
+  outline-offset: 4px;
+}
+@media (max-width: 650px) {
+  .revamped .rev-mini-price-choice,
+  .revamped #personal-details .button.lime {
+    width: 100%;
+    align-self: stretch;
+    justify-self: stretch;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .revamped .rev-mini-price,
+  .revamped .rev-mini-price-choice,
+  .revamped #individual .rev-primary-actions .button.lime,
+  .revamped #hybrid .rev-primary-actions .button.lime,
+  .revamped #personal-details .button.lime,
+  .revamped .rev-mini-price-choice::after,
+  .revamped #individual .rev-primary-actions .button.lime::after,
+  .revamped #hybrid .rev-primary-actions .button.lime::after,
+  .revamped #personal-details .button.lime::after {
+    transition: none;
+    transform: none !important;
+  }
+}
