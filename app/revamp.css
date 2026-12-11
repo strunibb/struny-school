@@ -799,7 +799,10 @@ button.case-story-play:hover { background: #ed461e; transform: translate(-50%, -
   .course-song-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 480px) {
-  .course-song-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .course-song-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .course-song-card-copy { padding: 6px 5px 8px; }
+  .course-song-card-copy strong { font-size: 13px; }
+  .course-song-card-copy span { font-size: 12px; }
 }
 
 .revamped .rev-cases { border-radius: 0; }
