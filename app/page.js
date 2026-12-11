@@ -5,8 +5,8 @@ import { getDirectCampaignLine, reachMetrikaGoal } from "./metrika";
 import SectionIcon from "./section-icons";
 
 const telegram = "https://t.me/nikguitar";
-const maxChat = "https://max.ru/u/f9LHodD0cOLXt7FiBI3gIrHIDsq4WtwOmbdOVitBuT90U9";
-const messengerNote = "При открытии черновика текст заявки передаётся в Telegram. Для MAX скопируйте текст и вставьте его в чате.";
+const maxBot = "https://max.ru/se13570318_1_bot";
+const maxApplication = (format, instrument) => maxBot + "?start=" + (format === "hybrid" ? "site_2plus2" : "site_lesson_" + (instrument || "guitar"));
 const channel = "https://t.me/nikguita";
 const booking = "https://n1313298.yclients.ru";
 const reviews = "https://profi.ru/profile/OsadchukNA2/";
@@ -230,46 +230,6 @@ function OutLink({ href, children, className = "", onClick }) {
     </a>
   );
 }
-function MaxDraft({ message }) {
-  const draft = useRef(null);
-  const field = useRef(null);
-  const [copyStatus, setCopyStatus] = useState("");
-
-  useEffect(() => {
-    const region = draft.current;
-    region?.focus({ preventScroll: true });
-    region?.scrollIntoView({ block: "end", behavior: "instant" });
-  }, []);
-
-  async function copyDraft() {
-    try {
-      await navigator.clipboard.writeText(message);
-      setCopyStatus("Текст скопирован. Вставьте его в чате MAX.");
-    } catch {
-      field.current?.focus();
-      field.current?.select();
-      setCopyStatus("Текст выделен. Скопируйте его вручную и вставьте в чате MAX.");
-    }
-  }
-
-  return (
-    <section className="messenger-draft" ref={draft} tabIndex={-1} aria-label="Черновик заявки для MAX">
-      <label>
-        Текст заявки для MAX
-        <textarea readOnly ref={field} value={message} rows={4} />
-      </label>
-      <div className="messenger-actions">
-        <button className="button outline" type="button" onClick={copyDraft}>
-          Скопировать
-        </button>
-        <OutLink className="button lime" href={maxChat} onClick={() => reachMetrikaGoal("lead_max_open")}>
-          Открыть чат в MAX <Icon name="external" />
-        </OutLink>
-      </div>
-      <p className="form-note" role="status">{copyStatus}</p>
-    </section>
-  );
-}
 function Dialog({ title, onClose, children, wide = false, details = false }) {
   const ref = useRef(null);
   useEffect(() => {
@@ -315,7 +275,7 @@ function CourseMessengerActions({ plan, fromDirect }) {
   return (
     <div className="course-messenger-actions">
       <OutLink className="button outline" href={"https://t.me/urokistruni_bot?start=" + start} onClick={() => reachMetrikaGoal(plan.goal)}>В Telegram</OutLink>
-      <OutLink className="button outline" href={"https://max.ru/se13570318_1_bot?start=" + start} onClick={() => reachMetrikaGoal("lead_max_open")}>В MAX</OutLink>
+      <OutLink className="button outline" href={maxBot + "?start=" + start} onClick={() => reachMetrikaGoal("lead_max_open")}>В MAX</OutLink>
     </div>
   );
 }
@@ -340,11 +300,10 @@ function BookingDialog({
 }) {
   const [step, setStep] = useState(0);
   const [name, setName] = useState("");
-  const [showMaxDraft, setShowMaxDraft] = useState(false);
   const [choice, setChoice] = useState(instrument || "Гитара");
   const [level, setLevel] = useState(initialLevel || "С нуля");
   const message = [
-    "Здравствуйте, Никита! Хочу заниматься в школе «Струны будущего».",
+    "Здравствуйте! Хочу заниматься в школе «Струны будущего».",
     name.trim() ? "Меня зовут " + name.trim() + "." : null,
     "Инструмент: " + choice,
     "Уровень: " + level,
@@ -361,7 +320,7 @@ function BookingDialog({
       <p className="dialog-subtitle">
         {step === 0
           ? "Выберите инструмент и ваш уровень."
-          : "Никита подтвердит условия, поможет с оплатой и доступом."}
+          : "Администратор школы поможет с оформлением."}
       </p>
       <div className="step-progress">
         <span className="active" />
@@ -416,7 +375,7 @@ function BookingDialog({
             <strong>{selection}</strong>
           </div>
           <label className="name-label" htmlFor="booking-name">
-            Как к вам обращаться? <small>необязательно</small>
+            Имя для Telegram <small>необязательно</small>
           </label>
           <input
             id="booking-name"
@@ -424,10 +383,7 @@ function BookingDialog({
             placeholder="Ваше имя"
             value={name}
             maxLength={80}
-            onChange={(e) => {
-              setName(e.target.value);
-              setShowMaxDraft(false);
-            }}
+            onChange={(e) => setName(e.target.value)}
           />
           <div className="messenger-actions">
             <OutLink
@@ -437,22 +393,16 @@ function BookingDialog({
             >
               Продолжить в Telegram <Icon name="external" />
             </OutLink>
-            <button
+            <OutLink
               className="button outline"
-              type="button"
-              aria-expanded={showMaxDraft}
-              onClick={() => setShowMaxDraft(!showMaxDraft)}
+              href={maxApplication(guitarOnly ? "hybrid" : "lesson", instruments.find((item) => item.name === choice)?.id)}
+              onClick={() => reachMetrikaGoal("lead_max_open")}
             >
-              MAX
-            </button>
+              В MAX <Icon name="external" />
+            </OutLink>
           </div>
-          <p className="form-note">{messengerNote}</p>
-          {showMaxDraft && <MaxDraft key={message} message={message} />}
           <div className="dialog-bottom">
-            <button className="text-button" onClick={() => {
-              setShowMaxDraft(false);
-              setStep(0);
-            }}>
+            <button className="text-button" onClick={() => setStep(0)}>
               ← Назад
             </button>
             {!guitarOnly && (
@@ -534,7 +484,6 @@ export default function Home() {
   const [leadFormat, setLeadFormat] = useState("Курс «Базовый минимум»");
   const [leadTariff, setLeadTariff] = useState(coursePlans[0].key);
   const [leadGoal, setLeadGoal] = useState("");
-  const [leadMaxDraft, setLeadMaxDraft] = useState("");
   const [campaignLine, setCampaignLine] = useState(null);
   const [fromDirectCourse, setFromDirectCourse] = useState(false);
   const menuRef = useRef(null);
@@ -553,7 +502,6 @@ export default function Home() {
       setFromDirectCourse(params.get("utm_campaign") === "guitar_course" && Boolean(directCampaign));
       const index = instruments.findIndex((item) => item.id === params.get("instrument"));
       setInstrument(index >= 0 ? index : 0);
-      setLeadMaxDraft("");
     };
     readLocation();
     window.addEventListener("popstate", readLocation);
@@ -574,7 +522,6 @@ export default function Home() {
 
   const choose = (index) => {
     setInstrument(index);
-    setLeadMaxDraft("");
     const url = new URL(window.location.href);
     url.searchParams.set("instrument", instruments[index].id);
     window.history.replaceState(null, "", url);
@@ -630,7 +577,7 @@ export default function Home() {
     event.preventDefault();
     if (leadCoursePlan) return;
     const message = [
-      "Здравствуйте, Никита! Хочу узнать об обучении в «Струнах будущего».",
+      "Здравствуйте! Хочу узнать об обучении в «Струнах будущего».",
       "Меня зовут " + leadName.trim() + ".",
       "Интересует: " + selectedLeadFormat + ".",
       selectedLeadFormat === individualFormat ? "Инструмент: " + instruments[instrument].name + "." : null,
@@ -638,10 +585,6 @@ export default function Home() {
       leadGoal.trim() ? "Хочу научиться: " + leadGoal.trim() : null,
       campaignLine,
     ].filter(Boolean).join("\n");
-    if (event.nativeEvent.submitter?.value === "max") {
-      setLeadMaxDraft(message);
-      return;
-    }
     const url = telegram + "?text=" + encodeURIComponent(message);
     reachMetrikaGoal(contactGoals.get(selectedLeadFormat), () => window.location.assign(url));
   };
@@ -870,7 +813,7 @@ export default function Home() {
           <div className="wrap rev-contact-grid">
             <div className="rev-contact-photo"><img src="./contact-photo.webp" alt="Никита Осадчук с гитарой" loading="lazy" decoding="async" width="2047" height="1143" onError={(event) => { if (!event.currentTarget.dataset.fallback) { event.currentTarget.dataset.fallback = "true"; event.currentTarget.src = "./nikita-hero.webp"; } }} /></div>
             <div className="rev-contact-card"><h2>Оставить заявку</h2>
-              <form onSubmit={submitLead} onChange={() => setLeadMaxDraft("")}>
+              <form onSubmit={submitLead}>
                 <label>Что интересует
                   <select value={selectedLeadFormat} onChange={(e) => setLeadFormat(e.target.value)}>
                     {pianoOnly ? <option>{individualFormat}</option> : <>
@@ -893,10 +836,12 @@ export default function Home() {
                 <label>Какая музыка нравится?<textarea value={leadGoal} onChange={(e) => setLeadGoal(e.target.value)} maxLength="300" placeholder="Песня или цель занятий" rows="2" /></label>
                 <div className="messenger-actions">
                   <button className="button lime" type="submit">Открыть заявку в Telegram</button>
-                  <button className="button outline" type="submit" value="max" aria-expanded={Boolean(leadMaxDraft)}>MAX</button>
-                </div>
-                <p className="form-note">{messengerNote}</p>
-                {leadMaxDraft && <MaxDraft message={leadMaxDraft} />}
+                   <OutLink
+                     className="button outline"
+                     href={maxApplication(selectedLeadFormat === "Абонемент «2+2»" ? "hybrid" : "lesson", instruments[instrument].id)}
+                     onClick={() => reachMetrikaGoal("lead_max_open")}
+                   >В MAX <Icon name="external" /></OutLink>
+                 </div>
                 </>}
               </form>
             </div>
