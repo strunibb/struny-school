@@ -763,8 +763,9 @@ button.case-story-play:hover { background: #ed461e; transform: translate(-50%, -
 }
 .course-song-grid {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: clamp(10px, 1.4vw, 18px);
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  max-width: 1540px;
+  gap: 12px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -772,7 +773,7 @@ button.case-story-play:hover { background: #ed461e; transform: translate(-50%, -
 .course-song-card {
   min-width: 0;
   overflow: hidden;
-  border-radius: 16px;
+  border-radius: 12px;
   background: #f9f5fc;
 }
 .course-song-card img {
@@ -785,16 +786,19 @@ button.case-story-play:hover { background: #ed461e; transform: translate(-50%, -
 }
 .course-song-card-copy {
   display: grid;
-  gap: 5px;
-  padding: 10px 12px 12px;
+  gap: 3px;
+  padding: 7px 8px 9px;
   overflow-wrap: anywhere;
 }
-.course-song-card-copy strong { font-size: 15px; line-height: 1.25; }
+.course-song-card-copy strong { font-size: 14px; line-height: 1.25; }
 .course-song-card-copy span { color: #555066; font-size: 13px; line-height: 1.35; }
 @media (max-width: 1050px) {
+  .course-song-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
   .course-song-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
-@media (max-width: 600px) {
+@media (max-width: 480px) {
   .course-song-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
