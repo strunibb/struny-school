@@ -124,7 +124,7 @@ jobs:
             live_after=$(ssh "${options[@]}" -p "$SSH_PORT" "$target" "readlink '$RELEASE_ROOT/current'")
             verify_public() {
               local route file expected actual
-              for route in / /struny-songs/ /boi/; do
+              for route in / /course/ /struny-songs/ /boi/; do
                 file="$RUNNER_TEMP/school/site${route}index.html"
                 expected=$(sha256sum "$file" | cut -d ' ' -f1) || return 1
                 actual=$(curl -fsS --max-time 12 "https://strunib.ru${route}?release-check=$release" | sha256sum | cut -d ' ' -f1) || return 1
@@ -147,7 +147,7 @@ jobs:
           active_site=$(readlink current)
           [[ $active_site =~ ^releases/[0-9]+-[0-9]+/site$ ]]
           grep -Fq "$2" current/../SOURCE_REVISIONS
-          for route in index.html struny-songs/index.html boi/index.html; do
+          for route in index.html course/index.html struny-songs/index.html boi/index.html; do
             test -s "current/$route"
           done
           test "$(readlink -f current/media)" = "$PWD/shared/media"
