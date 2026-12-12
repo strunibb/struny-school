@@ -3,11 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import { DirectionCard, Techniques } from "./interactive";
 import { getDirectCampaignLine, reachMetrikaGoal } from "./metrika";
 import SectionIcon from "./section-icons";
+import { courseMessage, coursePlans, maxChat, telegramDraft } from "./course-data";
 
-const telegram = "https://t.me/nikguitar";
-// Temporary direct intake while the consultation bots are not used on the site.
-const maxChat = "https://max.ru/u/f9LHodD0cOLXt7FiBI3gIrHIDsq4WtwOmbdOVitBuT90U9nfwLZYmEKrSRA";
-const telegramDraft = (message) => telegram + "?text=" + encodeURIComponent(message);
 const channel = "https://t.me/nikguita";
 const booking = "https://n1313298.yclients.ru";
 const reviews = "https://profi.ru/profile/OsadchukNA2/";
@@ -65,36 +62,6 @@ const courseSongs = [
   { artist: "Братья Грим", title: "Кустурица", cover: "bratya", release: "Братья Гримм" },
   { artist: "Кино", title: "Группа крови", cover: "gruppa", release: "Группа крови" },
   { artist: "Звери", title: "До скорой встречи", cover: "do-skoroy", release: "Когда мы вместе, никто не круче" },
-];
-const coursePlans = [
-  {
-    key: "basic",
-    title: "Самостоятельно",
-    price: "5 990",
-    goal: "course_tg_open",
-    selection: "Курс «Базовый минимум» самостоятельно — 5 990 ₽",
-    points: [
-      "Полная программа курса",
-      "Доступ ко всем материалам на год",
-      "Видео, упражнения и PDF",
-      "Тренажёры для самостоятельной практики",
-    ],
-    note: "Проходите уроки в удобном темпе.",
-  },
-  {
-    key: "review",
-    title: "С проверкой",
-    price: "9 990",
-    goal: "course_plus_tg_open",
-    selection: "Курс «Базовый минимум» с проверкой — 9 990 ₽",
-    points: [
-      "Та же полная программа курса",
-      "Доступ ко всем материалам на год",
-      "Проверка домашних заданий — 3 месяца",
-      "Исправления и рекомендации Никиты",
-    ],
-    note: "Итоговое задание по разделу и одна повторная проверка после исправлений.",
-  },
 ];
 // Add supplied review screenshots here, for example "./reviews/student-1.webp".
 const reviewPhotos = [
@@ -293,11 +260,7 @@ function MaxContact({ message }) {
 }
 
 function CourseMessengerActions({ plan, campaignLine }) {
-  const message = [
-    "Здравствуйте! Хочу купить курс «Базовый минимум».",
-    "Тариф: «" + plan.title + "», " + plan.price + " ₽.",
-    campaignLine,
-  ].filter(Boolean).join("\n");
+  const message = courseMessage(plan, campaignLine);
   return (
     <div className="course-messenger-actions">
       <OutLink className="button outline" href={telegramDraft(message)} onClick={() => reachMetrikaGoal(plan.goal)}>Написать в Telegram</OutLink>
